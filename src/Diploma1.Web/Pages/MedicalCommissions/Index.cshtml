@@ -51,9 +51,12 @@
             <th>Рабочее место</th>
             <th>Нарушения условий труда</th>
             <th>Врач</th>
-            <th>Дата комиссии</th>
+            <th>Дата назначения</th>
+            <th>Дата проведения</th>
             <th>Срок действия до</th>
+            <th>Статус</th>
             <th>Результат</th>
+            <th>Действия</th>
         </tr>
     </thead>
     <tbody>
@@ -65,9 +68,88 @@
                 <td>@(m.HasViolations ? "Да (6 мес.)" : "Нет (12 мес.)")</td>
                 <td>@m.DoctorName</td>
                 <td>@m.CommissionDate.ToString("dd.MM.yyyy")</td>
+                <td>@(m.ConductedAt?.ToString("dd.MM.yyyy") ?? "—")</td>
                 <td>@m.NextDueDate.ToString("dd.MM.yyyy")</td>
+                <td>@m.Status</td>
                 <td>@m.Result</td>
+                <td class="d-flex gap-1 flex-wrap">
+                    <a class="btn btn-sm btn-outline-secondary" href="/MedicalCommissions/Index?handler=Certificates&commissionId=@m.Id">Справки</a>
+
+                    @if (canManage)
+                    {
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@m.Id" class="d-inline">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Удалить медкомиссию?')">Удалить</button>
+                        </form>
+                    }
+                </td>
             </tr>
+
+            @if (canManage)
+            {
+                <tr>
+                    <td colspan="10">
+                        <form method="post" asp-page-handler="Conduct" class="row g-2 align-items-end">
+                            <input type="hidden" asp-for="ConductInput.CommissionId" value="@m.Id" />
+                            <div class="col-md-3">
+                                <label>Дата проведения</label>
+                                <input asp-for="ConductInput.ConductedAt" type="date" class="form-control" />
+                            </div>
+                            <div class="col-md-3">
+                                <label>Результат</label>
+                                <select asp-for="ConductInput.Result" class="form-control">
+                                    <option value="Годен">Годен</option>
+                                    <option value="Годен с ограничениями">Годен с ограничениями</option>
+                                    <option value="Не годен">Не годен</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label>Медицинское заключение</label>
+                                <input asp-for="ConductInput.Conclusion" class="form-control" placeholder="Краткое заключение врача" />
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-sm btn-success w-100" type="submit">Провести</button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+            }
         }
     </tbody>
 </table>
+
+@if (Model.SelectedCommissionId.HasValue)
+{
+    <div class="card card-body mt-3">
+        <h5>Справки сотрудника</h5>
+        @if (Model.EmployeeCertificates.Any())
+        {
+            <table class="table table-sm">
+                <thead><tr><th>Название</th><th>Комментарий</th><th>Статус</th><th>Файл</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.EmployeeCertificates)
+                {
+                    <tr>
+                        <td>@c.Title</td>
+                        <td>@c.Comment</td>
+                        <td>@c.Status</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(c.FileName) && c.FileContent.Length > 0)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" href="/MedicalCommissions/Index?handler=CertificateDownload&commissionId=@Model.SelectedCommissionId&certificateId=@c.Id">Скачать</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Нет файла</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="text-muted">У выбранного сотрудника нет загруженных справок.</div>
+        }
+    </div>
+}

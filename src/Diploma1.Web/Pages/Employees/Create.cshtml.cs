@@ -5,6 +5,7 @@ using Diploma1.Application.DTO;
 using Diploma1.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 public class CreateEmployeeModel : PageModel
 {
@@ -38,15 +39,31 @@ public class CreateEmployeeModel : PageModel
 
     public class InputModel
     {
+        [Required]
         public string FirstName { get; set; } = "";
+
+        [Required]
         public string LastName { get; set; } = "";
+
         public string? MiddleName { get; set; }
+
+        [Required]
+        [EmailAddress]
         public string Email { get; set; } = "";
+
         public string Login { get; set; } = "";
         public string Password { get; set; } = "";
+
+        [Required]
         public string Position { get; set; } = "";
+
+        [Required(ErrorMessage = "Выберите отдел")]
         public Guid? DepartmentId { get; set; }
+
+        [Required(ErrorMessage = "Выберите рабочее место")]
         public Guid? WorkplaceId { get; set; }
+
+        [Required]
         public string Role { get; set; } = "Employee";
     }
 
@@ -58,8 +75,33 @@ public class CreateEmployeeModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (string.IsNullOrWhiteSpace(Input.Email))
+        if (!ModelState.IsValid)
         {
+            await OnGetAsync();
+            return Page();
+        }
+
+        var departments = (await _departmentService.GetAllAsync()).ToList();
+        var workplaces = (await _workplaceService.GetAllAsync()).ToList();
+
+        if (!Input.DepartmentId.HasValue || departments.All(d => d.Id != Input.DepartmentId.Value))
+        {
+            ModelState.AddModelError("Input.DepartmentId", "Отдел не найден.");
+            await OnGetAsync();
+            return Page();
+        }
+
+        if (!Input.WorkplaceId.HasValue || workplaces.All(w => w.Id != Input.WorkplaceId.Value))
+        {
+            ModelState.AddModelError("Input.WorkplaceId", "Рабочее место не найдено.");
+            await OnGetAsync();
+            return Page();
+        }
+
+        var selectedWorkplace = workplaces.First(w => w.Id == Input.WorkplaceId.Value);
+        if (selectedWorkplace.DepartmentId != Input.DepartmentId.Value)
+        {
+            ModelState.AddModelError("Input.WorkplaceId", "Рабочее место не относится к выбранному отделу.");
             await OnGetAsync();
             return Page();
         }
@@ -71,8 +113,8 @@ public class CreateEmployeeModel : PageModel
             MiddleName = Input.MiddleName,
             Email = Input.Email,
             Position = Input.Position,
-            DepartmentId = Input.DepartmentId ?? Guid.Empty,
-            WorkplaceId = Input.WorkplaceId ?? Guid.Empty,
+            DepartmentId = Input.DepartmentId.Value,
+            WorkplaceId = Input.WorkplaceId.Value,
             Role = Enum.Parse<Diploma1.Domain.Enums.Role>(Input.Role)
         };
 

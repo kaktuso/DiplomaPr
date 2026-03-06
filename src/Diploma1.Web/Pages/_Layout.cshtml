@@ -50,7 +50,27 @@
                 {
                     <div class="side-user">
                         <span class="side-icon">👤</span>
-                        <span class="side-text">@User.Identity.Name</span>
+                        <span class="side-user-text">
+                            <span>@User.Identity.Name</span>
+                            <span class="side-role">
+                                @if (User.IsInRole("Administrator"))
+                                {
+                                    @:Администратор
+                                }
+                                else if (User.IsInRole("SafetyEngineer"))
+                                {
+                                    @:Инженер
+                                }
+                                else if (User.IsInRole("Doctor"))
+                                {
+                                    @:Врач
+                                }
+                                else
+                                {
+                                    @:Сотрудник
+                                }
+                            </span>
+                        </span>
                     </div>
                     <a class="side-link" href="/Account/Logout"><span class="side-icon">🚪</span><span class="side-text">Выход</span></a>
                 }

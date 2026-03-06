@@ -10,6 +10,7 @@ using Hangfire.SqlServer;
 using Hangfire.Dashboard;
 using Diploma1.Infrastructure;
 using Diploma1.Web.Hubs;
+using Diploma1.Web.Filters;
 using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -82,7 +83,11 @@ var mapperConfig = new AutoMapper.MapperConfiguration(cfg =>
 });
 builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
-builder.Services.AddRazorPages();
+builder.Services.AddScoped<GlobalExceptionFilter>();
+builder.Services.AddRazorPages().AddMvcOptions(options =>
+{
+    options.Filters.AddService<GlobalExceptionFilter>();
+});
 builder.Services.AddSignalR();
 builder.Services.AddSession();
 builder.Services.AddSingleton<QuestionStoreService>();
@@ -104,9 +109,11 @@ var app = builder.Build();
 // Seed данных
 await SeedData.InitializeAsync(app.Services);
 
+app.UseExceptionHandler("/Error");
+app.UseStatusCodePagesWithReExecute("/Error", "?statusCode={0}");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 
@@ -156,8 +163,7 @@ static void ValidateEmailSettings(IConfiguration configuration)
 
     if (!hasResend && !hasSmtp)
     {
-        throw new InvalidOperationException(
-            "Email не настроен. Добавьте EmailSettings:ResendApiKey (рекомендуется) в appsettings.json.");
+        Console.WriteLine("[WARN] Email не настроен. Добавьте EmailSettings:ResendApiKey (рекомендуется) в appsettings.json.");
     }
 }
 

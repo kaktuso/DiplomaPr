@@ -1,0 +1,24 @@
+@page
+@model Diploma1.Web.Pages.ErrorModel
+@{
+    ViewData["Title"] = "Ошибка";
+}
+
+<div class="page-hero card-anim">
+    <h2>Что-то пошло не так</h2>
+    <div class="text-muted">Мы уже зафиксировали проблему. Попробуйте действие снова.</div>
+</div>
+
+<div class="card card-body">
+    <div class="alert alert-danger mb-3">@Model.Message</div>
+
+    @if (Model.StatusCode.HasValue)
+    {
+        <div class="text-muted mb-3">Код ответа: @Model.StatusCode</div>
+    }
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" href="/">На главную</a>
+        <a class="btn btn-outline-secondary" href="javascript:history.back()">Назад</a>
+    </div>
+</div>

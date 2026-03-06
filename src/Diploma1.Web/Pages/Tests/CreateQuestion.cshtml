@@ -1,0 +1,36 @@
+@page
+@model CreateQuestionModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SafetyEngineer,Administrator")]
+@{
+    ViewData["Title"] = "Добавить вопрос";
+}
+<h2>Добавить вопрос</h2>
+<form method="post">
+    <div class="form-group">
+        <label>Текст вопроса</label>
+        <textarea asp-for="Input.Text" class="form-control" rows="3"></textarea>
+    </div>
+    <div class="form-group">
+        <label>Правильный ответ</label>
+        <input asp-for="Input.CorrectAnswer" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Вариант 1 (опционально)</label>
+        <input asp-for="Input.Option1" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Вариант 2 (опционально)</label>
+        <input asp-for="Input.Option2" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Вариант 3 (опционально)</label>
+        <input asp-for="Input.Option3" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Вариант 4 (опционально)</label>
+        <input asp-for="Input.Option4" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="/Tests/ManageQuestions" class="btn btn-secondary">Отмена</a>
+</form>

@@ -1,0 +1,27 @@
+@page
+@model CreateWorkplaceModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator")]
+@{
+    ViewData["Title"] = "Добавить рабочее место";
+}
+
+<h2>Добавить рабочее место</h2>
+<form method="post">
+    <div class="form-group"><label>Название</label><input asp-for="Input.Name" class="form-control" /></div>
+    <div class="form-group">
+        <label>Тип</label>
+        <select asp-for="Input.Type" class="form-control" asp-items="Model.WorkplaceTypes"></select>
+    </div>
+    <div class="form-group">
+        <label>Отдел</label>
+        <select asp-for="Input.DepartmentId" class="form-control">
+            @foreach (var dep in Model.Departments)
+            {
+                <option value="@dep.Id">@dep.Name</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">Сохранить</button>
+    <a href="/Workplaces" class="btn btn-secondary mt-3">Отмена</a>
+</form>

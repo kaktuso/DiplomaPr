@@ -1,0 +1,42 @@
+@page
+@model DepartmentsIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator,SafetyEngineer")]
+@{
+    ViewData["Title"] = "Управление отделами";
+    var isAdmin = User.IsInRole("Administrator");
+}
+<h2>Управление отделами</h2>
+@if (isAdmin)
+{
+    <a href="/Departments/Create" class="btn btn-primary">Добавить отдел</a>
+}
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var dep in Model.Departments)
+        {
+            <tr>
+                <td>@dep.Name</td>
+                <td>
+                    @if (isAdmin)
+                    {
+                        <a href="/Departments/Edit/@dep.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@dep.Id" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Удалить?')">Удалить</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Только просмотр</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

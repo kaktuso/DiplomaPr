@@ -1,0 +1,63 @@
+@page
+@model NetworkInfoModel
+@{
+    ViewData["Title"] = "Сетевой доступ";
+}
+
+<h2>Сетевой доступ</h2>
+<p class="text-muted">Откройте одну из ссылок ниже на устройстве в той же локальной сети.</p>
+
+<div class="card card-body mb-3">
+    <div><strong>Порт приложения:</strong> @Model.Port</div>
+    <div><strong>Найдено IPv4 адресов:</strong> @Model.LocalIpv4Addresses.Count</div>
+</div>
+
+@if (!Model.AccessUrls.Any())
+{
+    <div class="alert alert-warning">Не удалось определить локальные IPv4-адреса. Проверьте сетевое подключение.</div>
+}
+else
+{
+    <div class="card card-body">
+        <h5>Ссылки для открытия с телефона/другого ПК:</h5>
+        <div class="row g-3">
+            @foreach (var url in Model.AccessUrls)
+            {
+                var qrId = $"qr_{url.GetHashCode().ToString().Replace('-', '_')}";
+                <div class="col-md-6">
+                    <div class="card card-body h-100">
+                        <div class="fw-semibold mb-2">@url</div>
+                        <div class="d-flex gap-2 mb-2">
+                            <a href="@url" target="_blank" class="btn btn-sm btn-outline-primary">Открыть</a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyUrl('@url')">Скопировать</button>
+                        </div>
+                        <div id="@qrId" data-url="@url"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="alert alert-info mt-3 mb-0">
+    Если не открывается с других устройств, разрешите входящие подключения для порта @Model.Port в брандмауэре Windows.
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        function copyUrl(url) {
+            navigator.clipboard.writeText(url);
+        }
+
+        document.querySelectorAll('[id^="qr_"]').forEach(el => {
+            const url = el.getAttribute('data-url');
+            new QRCode(el, {
+                text: url,
+                width: 140,
+                height: 140,
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        });
+    </script>
+}

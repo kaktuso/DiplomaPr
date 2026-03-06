@@ -1,0 +1,73 @@
+@page
+@model MedicalCommissionsIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Медкомиссии";
+    var canManage = User.IsInRole("Doctor");
+}
+
+<h2>Медкомиссии</h2>
+
+<div class="mb-3 d-flex gap-2">
+    <a class="btn btn-outline-primary" href="/MedicalCommissions/Index?handler=ReportWord">Отчёт Word</a>
+    <a class="btn btn-outline-success" href="/MedicalCommissions/Index?handler=ReportExcel">Отчёт Excel</a>
+</div>
+
+@if (canManage)
+{
+    <form method="post" class="card card-body mb-3">
+        <h5>Назначить медкомиссию</h5>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label>Сотрудник</label>
+                <select asp-for="Input.EmployeeId" class="form-control">
+                    @foreach (var e in Model.Employees)
+                    {
+                        <option value="@e.Id">@e.FirstName @e.LastName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label>Врач</label>
+                <select asp-for="Input.DoctorId" class="form-control">
+                    @foreach (var d in Model.Doctors)
+                    {
+                        <option value="@d.Id">@d.FirstName @d.LastName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label>Дата</label><input asp-for="Input.CommissionDate" type="date" class="form-control" /></div>
+            <div class="col-md-2"><label>Результат</label><input asp-for="Input.Result" class="form-control" /></div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Сохранить</button>
+    </form>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Сотрудник</th>
+            <th>Рабочее место</th>
+            <th>Нарушения условий труда</th>
+            <th>Врач</th>
+            <th>Дата комиссии</th>
+            <th>Срок действия до</th>
+            <th>Результат</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var m in Model.Items)
+        {
+            <tr>
+                <td>@m.EmployeeName</td>
+                <td>@m.WorkplaceName</td>
+                <td>@(m.HasViolations ? "Да (6 мес.)" : "Нет (12 мес.)")</td>
+                <td>@m.DoctorName</td>
+                <td>@m.CommissionDate.ToString("dd.MM.yyyy")</td>
+                <td>@m.NextDueDate.ToString("dd.MM.yyyy")</td>
+                <td>@m.Result</td>
+            </tr>
+        }
+    </tbody>
+</table>

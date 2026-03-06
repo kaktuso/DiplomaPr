@@ -1,0 +1,69 @@
+@page
+@model CreateEmployeeModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator")]
+@{
+    ViewData["Title"] = "Добавить сотрудника";
+}
+<h2>Добавить сотрудника</h2>
+<form method="post">
+    <div class="form-group">
+        <label>Имя</label>
+        <input asp-for="Input.FirstName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Фамилия</label>
+        <input asp-for="Input.LastName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Отчество</label>
+        <input asp-for="Input.MiddleName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Email</label>
+        <input asp-for="Input.Email" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Логин для входа</label>
+        <input asp-for="Input.Login" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Пароль для входа</label>
+        <input asp-for="Input.Password" type="password" class="form-control" placeholder="Минимум 6 символов" />
+    </div>
+    <div class="form-group">
+        <label>Должность</label>
+        <input asp-for="Input.Position" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label>Отдел</label>
+        <select asp-for="Input.DepartmentId" class="form-control">
+            <option value="">Выберите отдел</option>
+            @foreach (var dep in Model.Departments)
+            {
+                <option value="@dep.Id">@dep.Name</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Рабочее место</label>
+        <select asp-for="Input.WorkplaceId" class="form-control">
+            <option value="">Выберите рабочее место</option>
+            @foreach (var wp in Model.Workplaces)
+            {
+                <option value="@wp.Id">@wp.Name</option>
+            }
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Роль</label>
+        <select asp-for="Input.Role" class="form-control">
+            <option value="Employee">Сотрудник</option>
+            <option value="SafetyEngineer">Инженер</option>
+            <option value="Doctor">Врач</option>
+            <option value="Administrator">Администратор</option>
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="/Employees" class="btn btn-secondary">Отмена</a>
+</form>

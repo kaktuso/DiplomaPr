@@ -1,0 +1,100 @@
+@page
+@model AttestationsIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SafetyEngineer,Administrator")]
+@{
+    ViewData["Title"] = "Управление аттестациями";
+}
+<h2>Управление аттестациями</h2>
+<a href="/Attestations/Assign" class="btn btn-primary">Назначить аттестацию</a>
+<a href="/Attestations/Report" class="btn btn-success">Экспорт в Word</a>
+<a href="/Attestations/ExportExcel" class="btn btn-success">Экспорт в Excel</a>
+
+<form method="get" class="row g-2 mt-2 mb-3">
+    <div class="col-md-4">
+        <select name="StatusFilter" class="form-control">
+            <option value="">Все статусы</option>
+            <option value="InProgress">В процессе</option>
+            <option value="Passed">Пройдена</option>
+            <option value="Failed">Не пройдена</option>
+            <option value="Expired">Просрочена</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button class="btn btn-outline-primary" type="submit">Фильтровать</button>
+    </div>
+</form>
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>Сотрудник</th>
+            <th>Инженер</th>
+            <th>Дата</th>
+            <th>Статус</th>
+            <th>Баллы</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var att in Model.Attestations)
+        {
+            <tr>
+                <td>@att.EmployeeFullName</td>
+                <td>@att.ResponsibleEngineerFullName</td>
+                <td>@att.Date.ToString("dd.MM.yyyy")</td>
+                <td>
+                    @(att.Status.ToString() switch
+                    {
+                        "InProgress" => "В процессе",
+                        "Passed" => "Пройдена",
+                        "Failed" => "Не пройдена",
+                        "Expired" => "Просрочена",
+                        _ => att.Status.ToString()
+                    })
+                </td>
+                <td>@(att.ScorePercent.HasValue ? $"{att.ScorePercent}%" : "-")</td>
+                <td>
+                    <a href="/Attestations/Edit/@att.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                    <form method="post" asp-page-handler="Complete" asp-route-id="@att.Id" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-success">Завершить</button>
+                    </form>
+                    <form method="post" asp-page-handler="Cancel" asp-route-id="@att.Id" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Отменить назначенную аттестацию?')">Отменить</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h4 class="mt-4">Последние результаты тестирования</h4>
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Сотрудник</th>
+            <th>Баллы</th>
+            <th>Процент</th>
+            <th>Статус</th>
+            <th>Дата</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.LatestResults.Any())
+        {
+            @foreach (var r in Model.LatestResults)
+            {
+                <tr class="@(r.Passed ? "table-success" : "table-danger")">
+                    <td>@r.EmployeeFullName</td>
+                    <td>@r.Correct / @r.Total</td>
+                    <td>@r.ScorePercent%</td>
+                    <td>@(r.Passed ? "Пройден" : "Не пройден")</td>
+                    <td>@r.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr><td colspan="5" class="text-muted">Результатов пока нет.</td></tr>
+        }
+    </tbody>
+</table>

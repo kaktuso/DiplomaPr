@@ -9,10 +9,33 @@ namespace Diploma1.Infrastructure.Repositories
     {
         private readonly AppDbContext _context;
         public AttestationRepository(AppDbContext context) { _context = context; }
-        public async Task<Attestation?> GetByIdAsync(Guid id) => await _context.Attestations.FindAsync(id);
-        public async Task<IEnumerable<Attestation>> GetAllAsync() => await _context.Attestations.ToListAsync();
+        public async Task<Attestation?> GetByIdAsync(Guid id) =>
+            await _context.Attestations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+
+        public async Task<IEnumerable<Attestation>> GetAllAsync() =>
+            await _context.Attestations.AsNoTracking().ToListAsync();
+
         public async Task AddAsync(Attestation attestation) => await _context.Attestations.AddAsync(attestation);
-        public async Task UpdateAsync(Attestation attestation) => _context.Attestations.Update(attestation);
+        public async Task UpdateAsync(Attestation attestation)
+        {
+            var local = _context.Attestations.Local.FirstOrDefault(x => x.Id == attestation.Id);
+            if (local is not null)
+            {
+                _context.Entry(local).State = EntityState.Detached;
+            }
+
+            var existing = await _context.Attestations.FirstOrDefaultAsync(x => x.Id == attestation.Id);
+            if (existing is null)
+            {
+                _context.Attestations.Attach(attestation);
+                _context.Entry(attestation).State = EntityState.Modified;
+            }
+            else
+            {
+                _context.Entry(existing).CurrentValues.SetValues(attestation);
+            }
+        }
+
         public async Task DeleteAsync(Guid id)
         {
             var entity = await _context.Attestations.FindAsync(id);

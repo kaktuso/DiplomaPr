@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Система охраны труда</title>
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="side-nav">
+            <a class="side-brand" href="/">
+                <span class="side-icon">🛡️</span>
+                <span class="side-text">Система охраны труда</span>
+            </a>
+
+            <nav class="side-menu">
+                <a class="side-link" href="/"><span class="side-icon">🏠</span><span class="side-text">Главная</span></a>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (User.IsInRole("Administrator"))
+                    {
+                        <a class="side-link" href="/Employees"><span class="side-icon">👥</span><span class="side-text">Сотрудники</span></a>
+                        <a class="side-link" href="/Departments"><span class="side-icon">🏢</span><span class="side-text">Отделы</span></a>
+                        <a class="side-link" href="/Workplaces"><span class="side-icon">🪑</span><span class="side-text">Рабочие места</span></a>
+                    }
+
+                    @if (User.IsInRole("SafetyEngineer") || User.IsInRole("Administrator"))
+                    {
+                        <a class="side-link" href="/Attestations"><span class="side-icon">📋</span><span class="side-text">Аттестации</span></a>
+                        <a class="side-link" href="/Tests/ManageQuestions"><span class="side-icon">❓</span><span class="side-text">Вопросы тестов</span></a>
+                        <a class="side-link" href="/Briefings"><span class="side-icon">🧯</span><span class="side-text">Инструктажи</span></a>
+                        <a class="side-link" href="/PpeInventory"><span class="side-icon">🦺</span><span class="side-text">Инвентаризация СИЗ</span></a>
+                        <a class="side-link" href="/Documents"><span class="side-icon">📄</span><span class="side-text">Документы</span></a>
+                        <a class="side-link" href="/Dashboards/Overview"><span class="side-icon">📊</span><span class="side-text">Дашборд</span></a>
+                    }
+
+                    <a class="side-link" href="/Monitoring"><span class="side-icon">📈</span><span class="side-text">Мониторинг</span></a>
+                    <a class="side-link" href="/MedicalCommissions"><span class="side-icon">🩺</span><span class="side-text">Медкомиссии</span></a>
+                    <a class="side-link" href="/System/NetworkInfo"><span class="side-icon">🌐</span><span class="side-text">Сеть</span></a>
+                    <a class="side-link" href="/Tests/TakeTest"><span class="side-icon">🧪</span><span class="side-text">Тесты</span></a>
+                    <a class="side-link" href="/Certificates"><span class="side-icon">🧾</span><span class="side-text">Справки</span></a>
+                }
+            </nav>
+
+            <div class="side-footer">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="side-user">
+                        <span class="side-icon">👤</span>
+                        <span class="side-text">@User.Identity.Name</span>
+                    </div>
+                    <a class="side-link" href="/Account/Logout"><span class="side-icon">🚪</span><span class="side-text">Выход</span></a>
+                }
+                else
+                {
+                    <a class="side-link" href="/Account/Login"><span class="side-icon">🔐</span><span class="side-text">Вход</span></a>
+                }
+            </div>
+        </aside>
+
+        <div class="side-overlay" id="sideOverlay"></div>
+
+        <div class="app-content-wrap">
+            <button class="side-toggle" id="sideToggle" type="button" aria-label="Открыть меню">☰</button>
+            <main class="container-fluid py-3 app-main">
+                @RenderBody()
+            </main>
+            <footer class="footer mt-auto py-3 bg-light">
+                <div class="container text-center">
+                    <span class="text-muted">Система охраны труда © 2024 | <a href="/hangfire" target="_blank">Hangfire Dashboard</a></span>
+                </div>
+            </footer>
+        </div>
+    </div>
+    <script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const toggle = document.getElementById('sideToggle');
+            const overlay = document.getElementById('sideOverlay');
+            const body = document.body;
+
+            if (!toggle || !overlay) return;
+
+            toggle.addEventListener('click', function () {
+                body.classList.toggle('drawer-open');
+            });
+
+            overlay.addEventListener('click', function () {
+                body.classList.remove('drawer-open');
+            });
+
+            window.addEventListener('resize', function () {
+                if (window.innerWidth > 1400) {
+                    body.classList.remove('drawer-open');
+                }
+            });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

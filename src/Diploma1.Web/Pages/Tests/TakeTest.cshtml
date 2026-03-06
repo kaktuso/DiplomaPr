@@ -1,0 +1,83 @@
+@page
+@model TakeTestModel
+@{
+    ViewData["Title"] = "Тестирование";
+}
+<h2>Тестирование по охране труда</h2>
+@if (!string.IsNullOrWhiteSpace(Model.AccessMessage))
+{
+    <div class="alert alert-warning">@Model.AccessMessage</div>
+    <a href="/" class="btn btn-secondary">На главную</a>
+}
+else if (Model.Questions.Count == 0)
+{
+    <p>Нет доступных вопросов.</p>
+}
+else if (Model.Result != null)
+{
+    <div class="alert alert-success">
+        <h4>Результат теста</h4>
+        <p>Правильных ответов: @Model.Result.Correct из @Model.Result.Total</p>
+        <p>Процент: @(Model.Result.Correct * 100 / Model.Result.Total)%</p>
+        @if (Model.Result.Correct >= Model.Result.Total * 0.7)
+        {
+            <p class="text-success">Тест сдан успешно!</p>
+        }
+        else
+        {
+            <p class="text-danger">Тест не сдан. Пересдача доступна через 15 дней.</p>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.InfoMessage))
+    {
+        <div class="alert alert-warning">@Model.InfoMessage</div>
+    }
+    <a href="/" class="btn btn-primary">На главную</a>
+}
+else
+{
+    <form method="post">
+        @for (int i = 0; i < Model.Questions.Count; i++)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Вопрос @(i+1):</h5>
+                    <p>@Model.Questions[i].Text</p>
+                    @if (!string.IsNullOrEmpty(Model.Questions[i].Option1))
+                    {
+                        <div class="form-check">
+                            <input type="radio" name="Answers[@i]" value="@Model.Questions[i].Option1" class="form-check-input" />
+                            <label class="form-check-label">@Model.Questions[i].Option1</label>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Questions[i].Option2))
+                    {
+                        <div class="form-check">
+                            <input type="radio" name="Answers[@i]" value="@Model.Questions[i].Option2" class="form-check-input" />
+                            <label class="form-check-label">@Model.Questions[i].Option2</label>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Questions[i].Option3))
+                    {
+                        <div class="form-check">
+                            <input type="radio" name="Answers[@i]" value="@Model.Questions[i].Option3" class="form-check-input" />
+                            <label class="form-check-label">@Model.Questions[i].Option3</label>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Questions[i].Option4))
+                    {
+                        <div class="form-check">
+                            <input type="radio" name="Answers[@i]" value="@Model.Questions[i].Option4" class="form-check-input" />
+                            <label class="form-check-label">@Model.Questions[i].Option4</label>
+                        </div>
+                    }
+                    @if (string.IsNullOrEmpty(Model.Questions[i].Option1))
+                    {
+                        <input type="text" name="Answers[@i]" class="form-control" placeholder="Введите ответ" />
+                    }
+                </div>
+            </div>
+        }
+        <button type="submit" class="btn btn-primary">Отправить ответы</button>
+    </form>
+}

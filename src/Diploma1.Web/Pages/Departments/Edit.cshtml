@@ -1,0 +1,18 @@
+@page "{id:guid}"
+@model EditDepartmentModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator")]
+@{
+    ViewData["Title"] = "Редактировать отдел";
+}
+
+<h2>Редактировать отдел</h2>
+<form method="post">
+    <input type="hidden" asp-for="Input.Id" />
+    <div class="form-group">
+        <label>Название</label>
+        <input asp-for="Input.Name" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">Сохранить</button>
+    <a href="/Departments" class="btn btn-secondary mt-3">Отмена</a>
+</form>

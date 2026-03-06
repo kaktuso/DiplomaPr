@@ -1,0 +1,45 @@
+@page
+@model MonitoringIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Мониторинг условий труда";
+}
+<h2>Мониторинг условий труда</h2>
+<p class="text-muted">Нормативы РБ: Температура 18–24°C, Освещённость ≥ 300 лк, Шум ≤ 80 дБ, Влажность 40–60%</p>
+<a href="/Monitoring/Create" class="btn btn-primary">Добавить запись</a>
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>ФИО</th>
+            <th>Должность</th>
+            <th>Рабочее место</th>
+            <th>Отдел</th>
+            <th>Дата</th>
+            <th>Температура</th>
+            <th>Освещённость</th>
+            <th>Шум</th>
+            <th>Влажность</th>
+            <th>Нарушение</th>
+            <th>Описание</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var mon in Model.Records)
+        {
+            <tr class="@(mon.IsViolation ? "table-danger" : "")">
+                <td>@mon.FullName</td>
+                <td>@mon.Position</td>
+                <td>@mon.Workplace</td>
+                <td>@mon.Department</td>
+                <td>@mon.Date.ToString("dd.MM.yyyy")</td>
+                <td>@mon.Temperature°C</td>
+                <td>@mon.Illumination лк</td>
+                <td>@mon.Noise дБ</td>
+                <td>@mon.Humidity%</td>
+                <td>@(mon.IsViolation ? "Да" : "Нет")</td>
+                <td>@mon.ViolationDescription</td>
+            </tr>
+        }
+    </tbody>
+</table>

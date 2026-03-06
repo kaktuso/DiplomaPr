@@ -1,0 +1,52 @@
+@page "{id:guid}"
+@model EditAttestationModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SafetyEngineer,Administrator")]
+@{
+    ViewData["Title"] = "Изменить аттестацию";
+}
+
+<h2>Изменить аттестацию</h2>
+
+<form method="post">
+    <input type="hidden" asp-for="Input.Id" />
+
+    <div class="mb-3">
+        <label class="form-label">Сотрудник</label>
+        <select asp-for="Input.EmployeeId" class="form-control">
+            @foreach (var e in Model.Employees)
+            {
+                <option value="@e.Id">@e.FirstName @e.LastName</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Ответственный инженер</label>
+        <select asp-for="Input.ResponsibleEngineerId" class="form-control">
+            <option value="">-- не назначен --</option>
+            @foreach (var e in Model.Engineers)
+            {
+                <option value="@e.Id">@e.FirstName @e.LastName</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Дата</label>
+        <input asp-for="Input.Date" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Статус</label>
+        <select asp-for="Input.Status" class="form-control">
+            <option value="InProgress">InProgress</option>
+            <option value="Passed">Passed</option>
+            <option value="Failed">Failed</option>
+            <option value="Expired">Expired</option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="/Attestations" class="btn btn-secondary">Отмена</a>
+</form>

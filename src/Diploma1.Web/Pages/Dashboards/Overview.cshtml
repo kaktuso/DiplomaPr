@@ -1,0 +1,56 @@
+@page
+@model DashboardsOverviewModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator,SafetyEngineer")]
+@{
+    ViewData["Title"] = "Операционный дашборд";
+}
+
+<h2>Операционный дашборд</h2>
+<p class="text-muted">Данные обновляются через REST API и WebSocket (SignalR).</p>
+
+<div class="row g-3" id="cards">
+    <div class="col-md-3"><div class="alert alert-primary">Сотрудники: <strong id="employees">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-info">Отделы: <strong id="departments">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-secondary">Рабочие места: <strong id="workplaces">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-warning">Активные аттестации: <strong id="active">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-success">Пройдено: <strong id="passed">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-danger">Не пройдено: <strong id="failed">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-danger">Нарушения: <strong id="violations">-</strong></div></div>
+    <div class="col-md-3"><div class="alert alert-light">Обновлено: <strong id="updated">-</strong></div></div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script>
+        function applySummary(s) {
+            if (!s) return;
+            document.getElementById('employees').textContent = s.employees;
+            document.getElementById('departments').textContent = s.departments;
+            document.getElementById('workplaces').textContent = s.workplaces;
+            document.getElementById('active').textContent = s.activeAttestations;
+            document.getElementById('passed').textContent = s.passedAttestations;
+            document.getElementById('failed').textContent = s.failedAttestations;
+            document.getElementById('violations').textContent = s.monitoringViolations;
+            document.getElementById('updated').textContent = new Date(s.generatedAt).toLocaleString();
+        }
+
+        async function loadFromApi() {
+            const r = await fetch('/api/dashboard/summary');
+            if (r.ok) {
+                applySummary(await r.json());
+            }
+        }
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl('/hubs/dashboard')
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on('dashboardSummaryUpdated', applySummary);
+
+        connection.start().catch(() => console.log('SignalR недоступен'));
+        loadFromApi();
+        setInterval(loadFromApi, 30000);
+    </script>
+}

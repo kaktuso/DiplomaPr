@@ -1,0 +1,27 @@
+@page "{id:guid}"
+@model EditQuestionModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SafetyEngineer,Administrator")]
+@{
+    ViewData["Title"] = "Редактировать вопрос";
+}
+<h2>Редактирование вопроса</h2>
+
+<form method="post">
+    <input type="hidden" asp-for="Input.Id" />
+    <div class="form-group mb-2">
+        <label>Текст вопроса</label>
+        <textarea asp-for="Input.Text" class="form-control" rows="3"></textarea>
+    </div>
+    <div class="form-group mb-2">
+        <label>Правильный ответ</label>
+        <input asp-for="Input.CorrectAnswer" class="form-control" />
+    </div>
+    <div class="form-group mb-2"><label>Вариант 1</label><input asp-for="Input.Option1" class="form-control" /></div>
+    <div class="form-group mb-2"><label>Вариант 2</label><input asp-for="Input.Option2" class="form-control" /></div>
+    <div class="form-group mb-2"><label>Вариант 3</label><input asp-for="Input.Option3" class="form-control" /></div>
+    <div class="form-group mb-3"><label>Вариант 4</label><input asp-for="Input.Option4" class="form-control" /></div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="/Tests/ManageQuestions" class="btn btn-secondary">Отмена</a>
+</form>

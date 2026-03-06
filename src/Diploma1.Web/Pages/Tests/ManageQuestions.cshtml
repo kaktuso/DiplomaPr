@@ -1,0 +1,39 @@
+@page
+@model ManageQuestionsModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SafetyEngineer,Administrator")]
+@{
+    ViewData["Title"] = "Управление вопросами тестов";
+}
+<h2>Управление вопросами тестов</h2>
+<p>Всего вопросов: @Model.Questions.Count</p>
+<a href="/Tests/CreateQuestion" class="btn btn-primary">Добавить вопрос</a>
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>Вопрос</th>
+            <th>Правильный ответ</th>
+            <th>Дата создания</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (int i = 0; i < Model.Questions.Count; i++)
+        {
+            var q = Model.Questions[i];
+            <tr>
+                <td>@(i+1)</td>
+                <td>@q.Text</td>
+                <td>@q.CorrectAnswer</td>
+                <td>@q.CreatedAt.ToString("dd.MM.yyyy")</td>
+                <td>
+                    <a href="/Tests/EditQuestion/@q.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@q.Id" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Удалить вопрос?')">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

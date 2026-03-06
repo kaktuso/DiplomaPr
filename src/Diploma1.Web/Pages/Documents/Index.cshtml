@@ -1,0 +1,56 @@
+@page
+@model DocumentsIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Нормативные документы";
+    var canManage = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer");
+}
+
+<h2>Нормативные документы</h2>
+
+@if (canManage)
+{
+    <form method="post" enctype="multipart/form-data" class="card card-body mb-3">
+        <h5>Добавить документ</h5>
+        <div class="mb-2">
+            <label class="form-label">Название</label>
+            <input asp-for="Title" class="form-control" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">PDF-файл</label>
+            <input asp-for="Upload" type="file" class="form-control" accept="application/pdf" />
+        </div>
+        <button class="btn btn-primary" type="submit">Загрузить</button>
+    </form>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Файл</th>
+            <th>Дата</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var d in Model.Items)
+        {
+            <tr>
+                <td>@d.Title</td>
+                <td>@d.FileName</td>
+                <td>@d.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                <td>
+                    <a class="btn btn-sm btn-outline-primary" href="/Documents/Index?handler=Download&id=@d.Id">Скачать</a>
+                    @if (canManage)
+                    {
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline">
+                            <button class="btn btn-sm btn-danger" onclick="return confirm('Удалить документ?')">Удалить</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,10 +1,110 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Главная";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="jumbotron">
+    <h1 class="display-4">Добро пожаловать в систему охраны труда!</h1>
+    <p class="lead">Автоматизация рабочего места инженера по охране труда (Республика Беларусь)</p>
+    <hr class="my-4" />
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="row mb-4">
+            <div class="col-md-3"><div class="alert alert-primary mb-0"><strong>Сотрудники:</strong> @Model.EmployeeCount</div></div>
+            <div class="col-md-3"><div class="alert alert-info mb-0"><strong>Отделы:</strong> @Model.DepartmentCount</div></div>
+            <div class="col-md-3"><div class="alert alert-warning mb-0"><strong>Активные аттестации:</strong> @Model.ActiveAttestationCount</div></div>
+            <div class="col-md-3"><div class="alert alert-danger mb-0"><strong>Нарушения:</strong> @Model.ViolationsCount</div></div>
+        </div>
+
+        <h3>Доступные разделы:</h3>
+        <div class="row mt-4">
+            @if (User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer"))
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">👥 Сотрудники</h5>
+                            <p class="card-text">Управление сотрудниками организации</p>
+                            <a href="/Employees" class="btn btn-primary">Перейти</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">🏢 Отделы</h5>
+                            <p class="card-text">Управление отделами</p>
+                            <a href="/Departments" class="btn btn-primary">Перейти</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">🪑 Рабочие места</h5>
+                            <p class="card-text">Управление рабочими местами</p>
+                            <a href="/Workplaces" class="btn btn-primary">Перейти</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">📋 Аттестации</h5>
+                            <p class="card-text">Назначение и управление аттестациями</p>
+                            <a href="/Attestations" class="btn btn-primary">Перейти</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">❓ Вопросы тестов</h5>
+                            <p class="card-text">Управление вопросами для тестирования</p>
+                            <a href="/Tests/ManageQuestions" class="btn btn-primary">Перейти</a>
+                        </div>
+                    </div>
+                </div>
+            }
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">📊 Мониторинг</h5>
+                        <p class="card-text">Мониторинг условий труда (температура, освещённость, шум)</p>
+                        <a href="/Monitoring" class="btn btn-success">Перейти</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">📝 Тесты</h5>
+                        <p class="card-text">Прохождение тестов по охране труда</p>
+                        <a href="/Tests/TakeTest" class="btn btn-success">Перейти</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h4 class="mt-4">📌 Нормативы РБ:</h4>
+        <ul>
+            <li>Температура: 18–24°C</li>
+            <li>Освещённость: ≥ 300 лк</li>
+            <li>Шум: ≤ 80 дБ</li>
+            <li>Влажность: 40–60%</li>
+        </ul>
+    }
+    else
+    {
+        <p>Пожалуйста, <a href="/Account/Login">войдите</a> для доступа к функционалу системы.</p>
+        <h4>Тестовые учётные записи:</h4>
+        <ul>
+            <li><strong>admin</strong> / Admin123! — Администратор</li>
+            <li><strong>engineer</strong> / Engineer123! — Инженер по охране труда</li>
+            <li><strong>employee</strong> / Employee123! — Сотрудник</li>
+        </ul>
+    }
 </div>
+

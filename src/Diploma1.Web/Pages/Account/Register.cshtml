@@ -1,0 +1,21 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Регистрация";
+}
+<h2>Регистрация</h2>
+<form method="post">
+    <div>
+        <label>Логин</label>
+        <input asp-for="Input.Username" />
+    </div>
+    <div>
+        <label>Пароль</label>
+        <input asp-for="Input.Password" type="password" />
+    </div>
+    <button type="submit">Зарегистрироваться</button>
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+</form>

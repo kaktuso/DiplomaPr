@@ -4,6 +4,7 @@ namespace Diploma1.Domain.Enums
     {
         Administrator = 1,
         SafetyEngineer = 2,
-        Employee = 3
+        Employee = 3,
+        Doctor = 4
     }
 }

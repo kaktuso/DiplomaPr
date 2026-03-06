@@ -1,0 +1,36 @@
+@page
+@model CreateMonitoringModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Добавить запись мониторинга";
+}
+<h2>Добавить запись мониторинга</h2>
+<form method="post">
+    <div class="form-group">
+        <label>Температура (°C)</label>
+        <input asp-for="Input.Temperature" type="number" step="0.1" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label>Освещённость (лк)</label>
+        <input asp-for="Input.Illumination" type="number" step="0.1" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label>Шум (дБ)</label>
+        <input asp-for="Input.Noise" type="number" step="0.1" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label>Влажность (%)</label>
+        <input asp-for="Input.Humidity" type="number" step="0.1" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label>Опасные факторы (опционально)</label>
+        <textarea asp-for="Input.HazardFactors" class="form-control" rows="2"></textarea>
+    </div>
+    @if (Model.ValidationMessage != null)
+    {
+        <div class="alert alert-warning">@Model.ValidationMessage</div>
+    }
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="/Monitoring" class="btn btn-secondary">Отмена</a>
+</form>

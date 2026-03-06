@@ -1,0 +1,55 @@
+@page
+@model AssignAttestationModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SafetyEngineer,Administrator")]
+@{
+    ViewData["Title"] = "Назначить аттестацию";
+}
+
+<h2>Назначение аттестации</h2>
+
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">Сотрудники (множественный выбор)</label>
+        <select asp-for="Input.EmployeeIds" multiple class="form-control" size="8">
+            @foreach (var e in Model.Employees)
+            {
+                <option value="@e.Id">@e.FirstName @e.LastName</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Или выбрать отделы (будут добавлены все сотрудники из выбранных отделов)</label>
+        <select asp-for="Input.DepartmentIds" multiple class="form-control" size="5">
+            @foreach (var dep in Model.Departments)
+            {
+                <option value="@dep.Id">@dep.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-check mb-3">
+        <input asp-for="Input.PrioritizeByExpiry" type="checkbox" class="form-check-input" />
+        <label asp-for="Input.PrioritizeByExpiry" class="form-check-label">Приоритет у сотрудников с ранним окончанием срока действия аттестации</label>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Ответственный инженер</label>
+        <select asp-for="Input.ResponsibleEngineerId" class="form-control">
+            <option value="">-- не назначен --</option>
+            @foreach (var e in Model.Engineers)
+            {
+                <option value="@e.Id">@e.FirstName @e.LastName</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Дата</label>
+        <input asp-for="Input.Date" type="date" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Назначить</button>
+    <a href="/Attestations" class="btn btn-secondary">Отмена</a>
+</form>

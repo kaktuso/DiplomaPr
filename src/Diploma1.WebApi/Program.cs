@@ -47,7 +47,10 @@ builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddValidatorsFromAssemblyContaining<Diploma1.Application.Validators.EmployeeDtoValidator>();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("DefaultConnection") ?? "");
-builder.Services.AddIdentity<ApplicationUser, ApplicationRole>()
+builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+})
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 builder.Services.AddHangfire(x => x.UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -95,7 +98,11 @@ using (var scope = app.Services.CreateScope())
     }
     // Seed admin
     var adminEmail = "admin@admin.com";
-    var admin = await userManager.FindByEmailAsync(adminEmail);
+    var normalizedAdminEmail = userManager.NormalizeEmail(adminEmail);
+    var admin = await userManager.Users
+        .Where(u => u.NormalizedEmail == normalizedAdminEmail)
+        .OrderBy(u => u.Id)
+        .FirstOrDefaultAsync();
     if (admin == null)
     {
         admin = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };

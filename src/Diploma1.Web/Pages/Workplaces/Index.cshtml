@@ -1,0 +1,47 @@
+@page
+@model WorkplacesIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator,SafetyEngineer")]
+@{
+    ViewData["Title"] = "Управление рабочими местами";
+    var isAdmin = User.IsInRole("Administrator");
+}
+<h2>Управление рабочими местами</h2>
+@if (isAdmin)
+{
+    <a href="/Workplaces/Create" class="btn btn-primary">Добавить рабочее место</a>
+}
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Отдел</th>
+            <th>Тип</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Model.Workplaces)
+        {
+            var wp = row.Workplace;
+            <tr>
+                <td>@wp.Name</td>
+                <td>@row.DepartmentName</td>
+                <td>@wp.Type</td>
+                <td>
+                    @if (isAdmin)
+                    {
+                        <a href="/Workplaces/Edit/@wp.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@wp.Id" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Удалить?')">Удалить</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Только просмотр</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

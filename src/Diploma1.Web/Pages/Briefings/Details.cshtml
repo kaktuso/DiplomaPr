@@ -1,0 +1,100 @@
+@page "{id:guid}"
+@model BriefingDetailsModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Детали инструктажа";
+}
+
+@if (Model.Item is null)
+{
+    <div class="alert alert-warning">Инструктаж не найден.</div>
+    <a class="btn btn-secondary" href="/Briefings">Назад</a>
+    return;
+}
+
+<div class="page-hero card-anim d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">@Model.Item.Title</h2>
+        <div class="text-muted">Контроль чек-листа, электронные подтверждения и завершение инструктажа</div>
+    </div>
+    <a class="btn btn-outline-secondary" href="/Briefings">К списку</a>
+</div>
+
+<div class="card shadow-sm mb-3 hover-lift card-anim">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3"><strong>Отдел:</strong> @Model.Item.Department</div>
+            <div class="col-md-3"><strong>Дата:</strong> @Model.Item.Date.ToString("dd.MM.yyyy")</div>
+            <div class="col-md-3"><strong>Ответственный:</strong> @Model.Item.Instructor</div>
+            <div class="col-md-3"><strong>Статус:</strong> @(Model.Item.IsCompleted ? "Проведен" : "Запланирован")</div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3 hover-lift card-anim">
+    <div class="card-header">Чек-лист проведения</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Checklist" asp-route-id="@Model.Item.Id">
+            @for (var i = 0; i < Model.ChecklistStates.Count; i++)
+            {
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" asp-for="ChecklistStates[i]" disabled="@(!Model.CanManageChecklist)" />
+                    <label class="form-check-label">@Model.Item.Checklist[i].Name</label>
+                </div>
+            }
+
+            @if (Model.CanManageChecklist)
+            {
+                <button class="btn btn-primary" type="submit">Сохранить чек-лист</button>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3 hover-lift card-anim">
+    <div class="card-header">Подтверждение участия сотрудников</div>
+    <div class="card-body">
+        @if (!Model.Item.IsCompleted)
+        {
+            <form method="post" asp-page-handler="Confirm" asp-route-id="@Model.Item.Id" class="mb-3">
+                <button class="btn btn-success" type="submit">Подтвердить участие (электронная подпись)</button>
+            </form>
+        }
+
+        <table class="table table-sm">
+            <thead><tr><th>Пользователь</th><th>Email</th><th>Подтверждено</th></tr></thead>
+            <tbody>
+            @if (Model.Item.Confirmations.Any())
+            {
+                @foreach (var c in Model.Item.Confirmations.OrderByDescending(x => x.ConfirmedAt))
+                {
+                <tr class="row-anim">
+                        <td>@c.UserName</td>
+                        <td>@c.Email</td>
+                        <td>@c.ConfirmedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="3" class="text-muted">Подтверждений пока нет.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mt-3">
+    @if (!Model.Item.IsCompleted && Model.CanManageChecklist)
+    {
+        <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Item.Id">
+            <button class="btn btn-success" type="submit" onclick="return confirm('Завершить инструктаж?')">Завершить инструктаж</button>
+        </form>
+    }
+
+    @if (Model.Item.IsCompleted && Model.CanGenerateReport)
+    {
+        <a class="btn btn-outline-primary" href="/Briefings/Index?handler=Report&id=@Model.Item.Id">Сформировать отчёт</a>
+    }
+</div>

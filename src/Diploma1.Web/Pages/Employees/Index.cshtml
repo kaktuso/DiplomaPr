@@ -1,0 +1,51 @@
+@page
+@model EmployeesModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Administrator,SafetyEngineer")]
+@{
+    ViewData["Title"] = "Управление сотрудниками";
+    var isAdmin = User.IsInRole("Administrator");
+}
+<h2>Управление сотрудниками</h2>
+@if (isAdmin)
+{
+    <a href="/Employees/Create" class="btn btn-primary">Добавить сотрудника</a>
+}
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>ФИО</th>
+            <th>Email</th>
+            <th>Должность</th>
+            <th>Отдел</th>
+            <th>Роль</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Model.Employees)
+        {
+            var emp = row.Employee;
+            <tr>
+                <td>@emp.FirstName @emp.LastName</td>
+                <td>@emp.Email</td>
+                <td>@emp.Position</td>
+                <td>@row.DepartmentName</td>
+                <td>@emp.Role</td>
+                <td>
+                    @if (isAdmin)
+                    {
+                        <a href="/Employees/Edit/@emp.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@emp.Id" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Удалить?')">Удалить</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Только просмотр</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

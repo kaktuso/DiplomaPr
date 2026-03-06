@@ -1,0 +1,65 @@
+@page
+@model PpeInventoryIndexModel
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@{
+    ViewData["Title"] = "Инвентаризация СИЗ";
+    var canManage = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer");
+}
+
+<h2>Инвентаризация СИЗ</h2>
+
+<div class="mb-3 d-flex gap-2">
+    <a class="btn btn-outline-primary" href="/PpeInventory/Index?handler=ReportWord">Отчёт Word</a>
+    <a class="btn btn-outline-success" href="/PpeInventory/Index?handler=ReportExcel">Отчёт Excel</a>
+</div>
+
+@if (canManage)
+{
+    <form method="post" class="card card-body mb-3">
+        <h5>Новая инвентаризация</h5>
+        <div class="row g-2">
+            <div class="col-md-3"><label>Отдел</label><input asp-for="Input.Department" class="form-control" /></div>
+            <div class="col-md-3">
+                <label>Ответственный</label>
+                <select asp-for="Input.ResponsibleId" class="form-control">
+                    @foreach (var e in Model.Responsibles)
+                    {
+                        <option value="@e.Id">@e.FirstName @e.LastName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><label>Дата</label><input asp-for="Input.InventoryDate" type="date" class="form-control" /></div>
+            <div class="col-md-2"><label>Всего СИЗ</label><input asp-for="Input.TotalItems" type="number" class="form-control" /></div>
+            <div class="col-md-2"><label>Негодных</label><input asp-for="Input.DefectiveItems" type="number" class="form-control" /></div>
+            <div class="col-md-12"><label>Заключение</label><textarea asp-for="Input.Conclusion" class="form-control"></textarea></div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Сохранить</button>
+    </form>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Отдел</th>
+            <th>Ответственный</th>
+            <th>Дата</th>
+            <th>Всего СИЗ</th>
+            <th>Негодных</th>
+            <th>Заключение</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model.Items)
+        {
+            <tr>
+                <td>@p.Department</td>
+                <td>@p.ResponsibleName</td>
+                <td>@p.InventoryDate.ToString("dd.MM.yyyy")</td>
+                <td>@p.TotalItems</td>
+                <td>@p.DefectiveItems</td>
+                <td>@p.Conclusion</td>
+            </tr>
+        }
+    </tbody>
+</table>

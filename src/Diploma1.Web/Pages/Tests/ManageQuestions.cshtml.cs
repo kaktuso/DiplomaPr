@@ -1,24 +1,24 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Diploma1.Web.Models;
-using Diploma1.Web.Services;
+using Diploma1.Application.DTO;
+using Diploma1.Application.Interfaces;
 
 public class ManageQuestionsModel : PageModel
 {
-    private readonly QuestionStoreService _questionStore;
-    public ManageQuestionsModel(QuestionStoreService questionStore) => _questionStore = questionStore;
+    private readonly IQuestionUseCaseService _useCase;
+    public ManageQuestionsModel(IQuestionUseCaseService useCase) => _useCase = useCase;
 
     public List<QuestionDto> Questions { get; set; } = new();
 
     public Task OnGetAsync()
     {
-        Questions = _questionStore.GetAll().OrderByDescending(x => x.CreatedAt).ToList();
+        Questions = _useCase.GetQuestionsForManagement().ToList();
         return Task.CompletedTask;
     }
 
     public Task<IActionResult> OnPostDeleteAsync(Guid id)
     {
-        _questionStore.Delete(id);
+        _useCase.Delete(id);
         return Task.FromResult<IActionResult>(RedirectToPage());
     }
 }

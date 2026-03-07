@@ -1,12 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Diploma1.Web.Models;
-using Diploma1.Web.Services;
+using Diploma1.Application.Interfaces;
 
 public class CreateQuestionModel : PageModel
 {
-    private readonly QuestionStoreService _questionStore;
-    public CreateQuestionModel(QuestionStoreService questionStore) => _questionStore = questionStore;
+    private readonly IQuestionUseCaseService _useCase;
+    public CreateQuestionModel(IQuestionUseCaseService useCase) => _useCase = useCase;
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -25,18 +24,13 @@ public class CreateQuestionModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var dto = new QuestionDto
+        var result = _useCase.Create(Input.Text, Input.CorrectAnswer, Input.Option1, Input.Option2, Input.Option3, Input.Option4);
+        if (!result.IsSuccess)
         {
-            Id = Guid.NewGuid(),
-            Text = Input.Text,
-            CorrectAnswer = Input.CorrectAnswer,
-            Option1 = Input.Option1,
-            Option2 = Input.Option2,
-            Option3 = Input.Option3,
-            Option4 = Input.Option4,
-            CreatedAt = DateTime.UtcNow
-        };
-        _questionStore.Add(dto);
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось создать вопрос.");
+            return Page();
+        }
+
         return RedirectToPage("/Tests/ManageQuestions");
     }
 }

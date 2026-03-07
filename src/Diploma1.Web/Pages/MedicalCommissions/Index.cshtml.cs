@@ -1,4 +1,5 @@
 using Diploma1.Application.Interfaces;
+using Diploma1.Application.StoreModels;
 using Diploma1.Domain.Enums;
 using Diploma1.Infrastructure.Identity;
 using Diploma1.Web.Services;
@@ -8,32 +9,26 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 public class MedicalCommissionsIndexModel : PageModel
 {
-    private readonly MedicalCommissionStoreService _store;
+    private readonly IMedicalCommissionStoreService _store;
     private readonly IEmployeeService _employeeService;
-    private readonly IMonitoringService _monitoringService;
-    private readonly IWorkplaceService _workplaceService;
-    private readonly NotificationService _notificationService;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ReportService _reportService;
-    private readonly CertificateStoreService _certificateStore;
+    private readonly IMedicalCommissionUseCaseService _useCase;
+    private readonly ICertificateStoreService _certificateStore;
 
     public MedicalCommissionsIndexModel(
-        MedicalCommissionStoreService store,
+        IMedicalCommissionStoreService store,
         IEmployeeService employeeService,
-        IMonitoringService monitoringService,
-        IWorkplaceService workplaceService,
-        NotificationService notificationService,
         UserManager<ApplicationUser> userManager,
         ReportService reportService,
-        CertificateStoreService certificateStore)
+        IMedicalCommissionUseCaseService useCase,
+        ICertificateStoreService certificateStore)
     {
         _store = store;
         _employeeService = employeeService;
-        _monitoringService = monitoringService;
-        _workplaceService = workplaceService;
-        _notificationService = notificationService;
         _userManager = userManager;
         _reportService = reportService;
+        _useCase = useCase;
         _certificateStore = certificateStore;
     }
 
@@ -80,14 +75,12 @@ public class MedicalCommissionsIndexModel : PageModel
 
         await OnGetAsync();
 
-        var commission = _store.GetById(commissionId);
-        if (commission is null)
+        var certificatesResult = await _useCase.GetCertificatesAsync(commissionId);
+        if (!certificatesResult.IsSuccess)
             return RedirectToPage();
 
         SelectedCommissionId = commissionId;
-        EmployeeCertificates = _certificateStore.GetAll()
-            .Where(c => string.Equals(c.EmployeeEmail, commission.EmployeeEmail, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        EmployeeCertificates = certificatesResult.Value ?? Array.Empty<CertificateItem>();
 
         return Page();
     }
@@ -118,37 +111,13 @@ public class MedicalCommissionsIndexModel : PageModel
         if (!User.IsInRole("Doctor"))
             return Forbid();
 
-        var allEmployees = (await _employeeService.GetAllAsync()).ToList();
-        var allWorkplaces = (await _workplaceService.GetAllAsync()).ToDictionary(x => x.Id, x => x.Name);
-        var employee = allEmployees.FirstOrDefault(x => x.Id == Input.EmployeeId);
-        var doctor = allEmployees.FirstOrDefault(x => x.Id == Input.DoctorId && x.Role == Role.Doctor);
-        if (employee is null || doctor is null)
+        var result = await _useCase.AssignAsync(Input.EmployeeId, Input.DoctorId, Input.CommissionDate, Input.Result);
+        if (!result.IsSuccess)
         {
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить медкомиссию.");
             await OnGetAsync();
             return Page();
         }
-
-        var records = (await _monitoringService.GetAllAsync()).Where(x => x.EmployeeId == employee.Id).ToList();
-        var hasViolations = records.Any(x => x.IsViolation);
-        var nextDue = Input.CommissionDate.AddMonths(hasViolations ? 6 : 12);
-
-        _store.AddOrUpdate(new MedicalCommissionItem
-        {
-            EmployeeId = employee.Id,
-            EmployeeName = $"{employee.FirstName} {employee.LastName}",
-            EmployeeEmail = employee.Email,
-            WorkplaceName = allWorkplaces.TryGetValue(employee.WorkplaceId, out var wp) ? wp : "-",
-            HasViolations = hasViolations,
-            DoctorName = $"{doctor.FirstName} {doctor.LastName}",
-            DoctorEmail = doctor.Email,
-            CommissionDate = Input.CommissionDate,
-            NextDueDate = nextDue,
-            Result = Input.Result
-        });
-
-        await _notificationService.SendAsync(employee.Email,
-            "Назначена медкомиссия",
-            $"Вам назначена медкомиссия на {Input.CommissionDate:dd.MM.yyyy}. Срок действия: {(hasViolations ? "6 месяцев" : "12 месяцев")}. Ответственный врач: {doctor.FirstName} {doctor.LastName}.");
 
         return RedirectToPage();
     }
@@ -158,22 +127,21 @@ public class MedicalCommissionsIndexModel : PageModel
         if (!User.IsInRole("Doctor"))
             return Forbid();
 
-        var commission = _store.GetById(ConductInput.CommissionId);
-        if (commission is null)
-            return NotFound();
-
         var currentUser = await _userManager.GetUserAsync(User);
-        if (!string.Equals(currentUser?.Email, commission.DoctorEmail, StringComparison.OrdinalIgnoreCase)
-            && !User.IsInRole("Administrator"))
+        var result = await _useCase.ConductAsync(
+            ConductInput.CommissionId,
+            ConductInput.ConductedAt,
+            ConductInput.Result,
+            ConductInput.Conclusion,
+            currentUser?.Email ?? string.Empty,
+            User.IsInRole("Administrator"));
+
+        if (!result.IsSuccess)
         {
-            return Forbid();
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось провести медкомиссию.");
+            await OnGetAsync();
+            return Page();
         }
-
-        _store.Conduct(ConductInput.CommissionId, ConductInput.ConductedAt, ConductInput.Result, ConductInput.Conclusion);
-
-        await _notificationService.SendAsync(commission.EmployeeEmail,
-            "Результат медкомиссии",
-            $"Медкомиссия от {ConductInput.ConductedAt:dd.MM.yyyy} проведена. Результат: {ConductInput.Result}. Заключение: {ConductInput.Conclusion}");
 
         return RedirectToPage();
     }
@@ -183,18 +151,19 @@ public class MedicalCommissionsIndexModel : PageModel
         if (!User.IsInRole("Doctor"))
             return Forbid();
 
-        var commission = _store.GetById(id);
-        if (commission is null)
-            return RedirectToPage();
-
         var currentUser = await _userManager.GetUserAsync(User);
-        if (!string.Equals(currentUser?.Email, commission.DoctorEmail, StringComparison.OrdinalIgnoreCase)
-            && !User.IsInRole("Administrator"))
+        var result = await _useCase.DeleteAsync(
+            id,
+            currentUser?.Email ?? string.Empty,
+            User.IsInRole("Administrator"));
+
+        if (!result.IsSuccess)
         {
-            return Forbid();
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось удалить медкомиссию.");
+            await OnGetAsync();
+            return Page();
         }
 
-        _store.Delete(id);
         return RedirectToPage();
     }
 

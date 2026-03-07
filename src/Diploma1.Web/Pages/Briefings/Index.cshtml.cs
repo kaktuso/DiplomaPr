@@ -1,6 +1,7 @@
 using Diploma1.Web.Services;
 using Diploma1.Application.Interfaces;
 using Diploma1.Application.DTO;
+using Diploma1.Application.StoreModels;
 using Diploma1.Domain.Enums;
 using Diploma1.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -10,27 +11,27 @@ using System.ComponentModel.DataAnnotations;
 
 public class BriefingsIndexModel : PageModel
 {
-    private readonly BriefingStoreService _store;
+    private readonly IBriefingStoreService _store;
     private readonly IDepartmentService _departmentService;
     private readonly IEmployeeService _employeeService;
-    private readonly NotificationService _notificationService;
     private readonly ReportService _reportService;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IBriefingUseCaseService _useCase;
 
     public BriefingsIndexModel(
-        BriefingStoreService store,
+        IBriefingStoreService store,
         IDepartmentService departmentService,
         IEmployeeService employeeService,
-        NotificationService notificationService,
         ReportService reportService,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        IBriefingUseCaseService useCase)
     {
         _store = store;
         _departmentService = departmentService;
         _employeeService = employeeService;
-        _notificationService = notificationService;
         _reportService = reportService;
         _userManager = userManager;
+        _useCase = useCase;
     }
 
     [BindProperty]
@@ -109,40 +110,12 @@ public class BriefingsIndexModel : PageModel
             return Page();
         }
 
-        var allEmployees = (await _employeeService.GetAllAsync()).ToList();
-        var instructor = allEmployees.FirstOrDefault(x => x.Id == Input.InstructorId);
-        var instructorName = instructor is null ? "-" : $"{instructor.FirstName} {instructor.LastName}";
-        var instructorEmail = instructor?.Email ?? string.Empty;
-
-        _store.Add(new BriefingItem
+        var result = await _useCase.AssignAsync(Input.Title, Input.Department, Input.Date, Input.InstructorId);
+        if (!result.IsSuccess)
         {
-            Title = Input.Title,
-            Department = Input.Department,
-            Date = Input.Date,
-            Instructor = instructorName,
-            InstructorEmail = instructorEmail
-        });
-
-        var departments = (await _departmentService.GetAllAsync()).ToList();
-        var selectedDepartmentId = departments
-            .FirstOrDefault(d => string.Equals(d.Name, Input.Department, StringComparison.OrdinalIgnoreCase))?.Id;
-
-        var targets = (await _employeeService.GetAllAsync())
-            .Where(x => !selectedDepartmentId.HasValue || x.DepartmentId == selectedDepartmentId.Value)
-            .Select(x => x.Email)
-            .Distinct()
-            .ToList();
-
-        foreach (var email in targets)
-        {
-            await _notificationService.SendAsync(email, "Назначен инструктаж",
-                $"Назначен инструктаж '{Input.Title}' на {Input.Date:dd.MM.yyyy}. Ответственный: {instructorName}.");
-        }
-
-        if (!string.IsNullOrWhiteSpace(instructorEmail))
-        {
-            await _notificationService.SendAsync(instructorEmail, "Вы назначены ответственным за инструктаж",
-                $"Вы назначены ответственным за инструктаж '{Input.Title}' на {Input.Date:dd.MM.yyyy}.");
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить инструктаж.");
+            await OnGetAsync();
+            return Page();
         }
 
         return RedirectToPage();
@@ -177,30 +150,12 @@ public class BriefingsIndexModel : PageModel
 
     public async Task<IActionResult> OnPostCompleteAsync(Guid id)
     {
-        var item = _store.GetAll().FirstOrDefault(x => x.Id == id);
-        if (item is null)
-            return NotFound();
-
         var currentUser = await _userManager.GetUserAsync(User);
         var currentEmail = currentUser?.Email ?? string.Empty;
 
-        var canComplete = string.Equals(item.InstructorEmail, currentEmail, StringComparison.OrdinalIgnoreCase)
-                          || User.IsInRole("Administrator");
-        if (!canComplete)
-            return Forbid();
-
-        _store.Complete(id, User.Identity?.Name ?? currentEmail);
-
-        var targets = (await _employeeService.GetAllAsync())
-            .Where(e => string.Equals(e.Email, item.InstructorEmail, StringComparison.OrdinalIgnoreCase)
-                        || e.Role == Role.Administrator)
-            .Select(e => e.Email)
-            .Distinct()
-            .ToList();
-
-        await _notificationService.SendBulkAsync(targets,
-            "Инструктаж завершен",
-            $"Инструктаж '{item.Title}' завершен. Ответственный: {item.Instructor}. Дата: {DateTime.Now:dd.MM.yyyy HH:mm}.");
+        var result = await _useCase.CompleteAsync(id, currentEmail, User.Identity?.Name ?? currentEmail, User.IsInRole("Administrator"));
+        if (!result.IsSuccess)
+            return BadRequest(result.Error ?? "Не удалось завершить инструктаж.");
 
         return RedirectToPage();
     }

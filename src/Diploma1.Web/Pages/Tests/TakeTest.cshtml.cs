@@ -1,35 +1,35 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Diploma1.Application.Interfaces;
+using Diploma1.Application.StoreModels;
+using Diploma1.Application.DTO;
 using Diploma1.Domain.Enums;
-using Diploma1.Web.Models;
-using Diploma1.Web.Services;
 using Diploma1.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 
 public class TakeTestModel : PageModel
 {
-    private readonly QuestionStoreService _questionStore;
-    private readonly TestResultStoreService _testResultStore;
+    private readonly IQuestionUseCaseService _questionUseCase;
+    private readonly ITestResultStoreService _testResultStore;
     private readonly IEmployeeService _employeeService;
     private readonly IAttestationService _attestationService;
-    private readonly NotificationService _notificationService;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ITestAttestationUseCaseService _testAttestationUseCase;
 
     public TakeTestModel(
-        QuestionStoreService questionStore,
-        TestResultStoreService testResultStore,
+        IQuestionUseCaseService questionUseCase,
+        ITestResultStoreService testResultStore,
         IEmployeeService employeeService,
         IAttestationService attestationService,
-        NotificationService notificationService,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        ITestAttestationUseCaseService testAttestationUseCase)
     {
-        _questionStore = questionStore;
+        _questionUseCase = questionUseCase;
         _testResultStore = testResultStore;
         _employeeService = employeeService;
         _attestationService = attestationService;
-        _notificationService = notificationService;
         _userManager = userManager;
+        _testAttestationUseCase = testAttestationUseCase;
     }
 
     public List<QuestionDto> Questions { get; set; } = new();
@@ -67,11 +67,7 @@ public class TakeTestModel : PageModel
             return;
         }
 
-        var allQuestions = _questionStore.GetAll().ToList();
-
-        // Случайно выбираем 10
-        var rnd = new Random();
-        Questions = allQuestions.OrderBy(x => rnd.Next()).Take(10).ToList();
+        Questions = _questionUseCase.GenerateRandomTest(10).ToList();
 
         TempData["Questions"] = System.Text.Json.JsonSerializer.Serialize(Questions);
     }
@@ -96,12 +92,8 @@ public class TakeTestModel : PageModel
         if (questionsJson != null)
             Questions = System.Text.Json.JsonSerializer.Deserialize<List<QuestionDto>>(questionsJson) ?? new();
 
-        int correct = 0;
-        for (int i = 0; i < Questions.Count && i < Answers.Count; i++)
-        {
-            if (Answers[i]?.Trim().Equals(Questions[i].CorrectAnswer, StringComparison.OrdinalIgnoreCase) == true)
-                correct++;
-        }
+        var calc = _questionUseCase.CalculateResult(Questions, Answers);
+        var correct = calc.Correct;
 
         Result = new TestResult { Correct = correct, Total = Questions.Count };
 
@@ -116,38 +108,10 @@ public class TakeTestModel : PageModel
                 Date = DateTime.UtcNow
             });
 
-            var employeeAttestations = (await _attestationService.GetAllAsync())
-                .Where(a => a.EmployeeId == employee.Id && a.Status == AttestationStatus.InProgress)
-                .ToList();
-
-            foreach (var attestation in employeeAttestations)
+            var result = await _testAttestationUseCase.ApplyTestResultAsync(employee, Result.Correct, Result.Total);
+            if (!result.IsSuccess)
             {
-                if (Result.Correct * 100 / Math.Max(1, Result.Total) >= 70)
-                {
-                    attestation.Status = AttestationStatus.Passed;
-                    attestation.NextAttemptDate = null;
-                }
-                else
-                {
-                    attestation.Status = AttestationStatus.Failed;
-                    attestation.NextAttemptDate = DateTime.UtcNow.AddDays(15);
-                }
-
-                await _attestationService.UpdateAsync(attestation);
-
-                var engineers = (await _employeeService.GetAllAsync())
-                    .Where(e => e.Role == Role.SafetyEngineer || e.Role == Role.Administrator)
-                    .Select(e => e.Email)
-                    .Distinct()
-                    .ToList();
-
-                foreach (var engineerEmail in engineers)
-                {
-                    await _notificationService.SendAsync(
-                        engineerEmail,
-                        "Результат тестирования сотрудника",
-                        $"Сотрудник {employee.FirstName} {employee.LastName} завершил тест: {Result.Correct}/{Result.Total} ({(Result.Correct * 100 / Math.Max(1, Result.Total))}%).");
-                }
+                InfoMessage = result.Error;
             }
         }
         else

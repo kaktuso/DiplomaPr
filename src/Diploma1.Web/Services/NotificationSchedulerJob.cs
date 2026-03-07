@@ -7,13 +7,13 @@ public class NotificationSchedulerJob
 {
     private readonly IAttestationService _attestationService;
     private readonly IEmployeeService _employeeService;
-    private readonly CertificateStoreService _certificateStore;
+    private readonly ICertificateStoreService _certificateStore;
     private readonly NotificationService _notificationService;
 
     public NotificationSchedulerJob(
         IAttestationService attestationService,
         IEmployeeService employeeService,
-        CertificateStoreService certificateStore,
+        ICertificateStoreService certificateStore,
         NotificationService notificationService)
     {
         _attestationService = attestationService;

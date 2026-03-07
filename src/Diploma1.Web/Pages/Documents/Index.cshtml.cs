@@ -1,11 +1,18 @@
-using Diploma1.Web.Services;
+using Diploma1.Application.Interfaces;
+using Diploma1.Application.StoreModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 public class DocumentsIndexModel : PageModel
 {
-    private readonly DocumentStoreService _store;
-    public DocumentsIndexModel(DocumentStoreService store) => _store = store;
+    private readonly IDocumentStoreService _store;
+    private readonly IDocumentUseCaseService _useCase;
+
+    public DocumentsIndexModel(IDocumentStoreService store, IDocumentUseCaseService useCase)
+    {
+        _store = store;
+        _useCase = useCase;
+    }
 
     [BindProperty]
     public string Title { get; set; } = string.Empty;
@@ -25,8 +32,9 @@ public class DocumentsIndexModel : PageModel
         if (!(User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer")))
             return Forbid();
 
-        if (Upload is null || Upload.Length == 0 || !string.Equals(Upload.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+        if (Upload is null || Upload.Length == 0)
         {
+            ModelState.AddModelError(string.Empty, "Выберите PDF-файл для загрузки.");
             Items = _store.GetAll();
             return Page();
         }
@@ -34,13 +42,13 @@ public class DocumentsIndexModel : PageModel
         await using var ms = new MemoryStream();
         await Upload.CopyToAsync(ms);
 
-        _store.Add(new RegulatoryDocumentItem
+        var result = await _useCase.UploadAsync(Title, Upload.FileName, Upload.ContentType, ms.ToArray());
+        if (!result.IsSuccess)
         {
-            Title = string.IsNullOrWhiteSpace(Title) ? Upload.FileName : Title,
-            FileName = Upload.FileName,
-            ContentType = Upload.ContentType,
-            Content = ms.ToArray()
-        });
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось загрузить документ.");
+            Items = _store.GetAll();
+            return Page();
+        }
 
         return RedirectToPage();
     }
@@ -57,7 +65,14 @@ public class DocumentsIndexModel : PageModel
         if (!(User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer")))
             return Forbid();
 
-        _store.Delete(id);
+        var result = _useCase.Delete(id);
+        if (!result.IsSuccess)
+        {
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось удалить документ.");
+            Items = _store.GetAll();
+            return Page();
+        }
+
         return RedirectToPage();
     }
 }

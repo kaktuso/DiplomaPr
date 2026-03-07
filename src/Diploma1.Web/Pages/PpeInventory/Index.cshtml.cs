@@ -1,32 +1,35 @@
 using Diploma1.Application.Interfaces;
+using Diploma1.Application.StoreModels;
 using Diploma1.Domain.Enums;
 using Diploma1.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Security.Claims;
 
 public class PpeInventoryIndexModel : PageModel
 {
-    private readonly PpeInventoryStoreService _store;
+    private readonly IPpeInventoryStoreService _store;
     private readonly IEmployeeService _employeeService;
-    private readonly NotificationService _notificationService;
     private readonly ReportService _reportService;
+    private readonly IPpeInventoryUseCaseService _useCase;
 
     public PpeInventoryIndexModel(
-        PpeInventoryStoreService store,
+        IPpeInventoryStoreService store,
         IEmployeeService employeeService,
-        NotificationService notificationService,
-        ReportService reportService)
+        ReportService reportService,
+        IPpeInventoryUseCaseService useCase)
     {
         _store = store;
         _employeeService = employeeService;
-        _notificationService = notificationService;
         _reportService = reportService;
+        _useCase = useCase;
     }
 
     [BindProperty]
     public InputModel Input { get; set; } = new() { InventoryDate = DateTime.Today };
 
-    public IReadOnlyList<PpeInventoryItem> Items { get; set; } = Array.Empty<PpeInventoryItem>();
+    public IReadOnlyList<PpeInventoryItem> PlannedItems { get; set; } = Array.Empty<PpeInventoryItem>();
+    public IReadOnlyList<PpeInventoryItem> CompletedItems { get; set; } = Array.Empty<PpeInventoryItem>();
     public List<Diploma1.Application.DTO.EmployeeDto> Responsibles { get; set; } = new();
 
     public class InputModel
@@ -34,14 +37,13 @@ public class PpeInventoryIndexModel : PageModel
         public string Department { get; set; } = string.Empty;
         public Guid ResponsibleId { get; set; }
         public DateTime InventoryDate { get; set; }
-        public int TotalItems { get; set; }
-        public int DefectiveItems { get; set; }
-        public string Conclusion { get; set; } = string.Empty;
     }
 
     public async Task OnGetAsync()
     {
-        Items = _store.GetAll();
+        var all = _store.GetAll();
+        PlannedItems = all.Where(x => !x.IsCompleted).ToList();
+        CompletedItems = all.Where(x => x.IsCompleted).ToList();
         Responsibles = (await _employeeService.GetAllAsync())
             .Where(x => x.Role is Role.SafetyEngineer or Role.Administrator)
             .ToList();
@@ -52,27 +54,34 @@ public class PpeInventoryIndexModel : PageModel
         if (!(User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer")))
             return Forbid();
 
-        var responsible = (await _employeeService.GetAllAsync()).FirstOrDefault(x => x.Id == Input.ResponsibleId);
-        if (responsible is null)
+        var result = await _useCase.CreateAsync(
+            Input.Department,
+            Input.ResponsibleId,
+            Input.InventoryDate);
+
+        if (!result.IsSuccess)
         {
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось сохранить инвентаризацию.");
             await OnGetAsync();
             return Page();
         }
 
-        _store.Add(new PpeInventoryItem
-        {
-            Department = Input.Department,
-            ResponsibleName = $"{responsible.FirstName} {responsible.LastName}",
-            ResponsibleEmail = responsible.Email,
-            InventoryDate = Input.InventoryDate,
-            TotalItems = Input.TotalItems,
-            DefectiveItems = Input.DefectiveItems,
-            Conclusion = Input.Conclusion
-        });
+        return RedirectToPage();
+    }
 
-        await _notificationService.SendAsync(responsible.Email,
-            "Назначены ответственным за инвентаризацию СИЗ",
-            $"Вы назначены ответственным за инвентаризацию СИЗ ({Input.Department}) на {Input.InventoryDate:dd.MM.yyyy}.");
+    public async Task<IActionResult> OnPostDeleteAsync(Guid id)
+    {
+        if (!(User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer")))
+            return Forbid();
+
+        var currentEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? string.Empty;
+        var result = _useCase.Delete(id, currentEmail, User.IsInRole("Administrator"));
+        if (!result.IsSuccess)
+        {
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось удалить инвентаризацию.");
+            await OnGetAsync();
+            return Page();
+        }
 
         return RedirectToPage();
     }

@@ -6,10 +6,11 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using Diploma1.Application.Interfaces;
 
 namespace Diploma1.Web.Services;
 
-public class NotificationService
+public class NotificationService : INotificationGateway
 {
     private readonly IConfiguration _configuration;
     private readonly IBackgroundJobClient _backgroundJobs;

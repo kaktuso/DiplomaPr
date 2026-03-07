@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using Diploma1.Application.StoreModels;
 using OfficeOpenXml;
 
 namespace Diploma1.Web.Services;

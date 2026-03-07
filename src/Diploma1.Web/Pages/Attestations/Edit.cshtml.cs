@@ -1,18 +1,15 @@
 using Diploma1.Application.DTO;
 using Diploma1.Application.Interfaces;
-using Diploma1.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 public class EditAttestationModel : PageModel
 {
-    private readonly IAttestationService _attestationService;
-    private readonly IEmployeeService _employeeService;
+    private readonly IAttestationEditUseCaseService _useCase;
 
-    public EditAttestationModel(IAttestationService attestationService, IEmployeeService employeeService)
+    public EditAttestationModel(IAttestationEditUseCaseService useCase)
     {
-        _attestationService = attestationService;
-        _employeeService = employeeService;
+        _useCase = useCase;
     }
 
     [BindProperty]
@@ -32,20 +29,21 @@ public class EditAttestationModel : PageModel
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
-        var dto = await _attestationService.GetByIdAsync(id);
-        if (dto is null) return RedirectToPage("/Attestations/Index");
+        var result = await _useCase.GetEditDataAsync(id);
+        if (!result.IsSuccess || result.Value is null)
+            return RedirectToPage("/Attestations/Index");
 
-        var all = (await _employeeService.GetAllAsync()).ToList();
-        Employees = all;
-        Engineers = all.Where(x => x.Role == Role.SafetyEngineer || x.Role == Role.Administrator).ToList();
+        var data = result.Value;
+        Employees = data.Employees;
+        Engineers = data.Engineers;
 
         Input = new EditInput
         {
-            Id = dto.Id,
-            EmployeeId = dto.EmployeeId,
-            ResponsibleEngineerId = dto.ResponsibleEngineerId,
-            Date = dto.Date,
-            Status = dto.Status.ToString()
+            Id = data.Attestation.Id,
+            EmployeeId = data.Attestation.EmployeeId,
+            ResponsibleEngineerId = data.Attestation.ResponsibleEngineerId,
+            Date = data.Attestation.Date,
+            Status = data.Attestation.Status.ToString()
         };
 
         return Page();
@@ -53,16 +51,13 @@ public class EditAttestationModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var dto = new AttestationDto
+        var result = await _useCase.UpdateAsync(Input.Id, Input.EmployeeId, Input.ResponsibleEngineerId, Input.Date, Input.Status);
+        if (!result.IsSuccess)
         {
-            Id = Input.Id,
-            EmployeeId = Input.EmployeeId,
-            ResponsibleEngineerId = Input.ResponsibleEngineerId,
-            Date = Input.Date,
-            Status = Enum.Parse<AttestationStatus>(Input.Status)
-        };
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось обновить аттестацию.");
+            return Page();
+        }
 
-        await _attestationService.UpdateAsync(dto);
         return RedirectToPage("/Attestations/Index");
     }
 }

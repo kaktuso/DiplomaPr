@@ -1,0 +1,75 @@
+@page "{id:guid}"
+@model PpeInventoryDetailsModel
+@{
+    ViewData["Title"] = "Детали инвентаризации СИЗ";
+}
+
+@if (Model.Item is null)
+{
+    <div class="alert alert-warning">Инвентаризация не найдена.</div>
+}
+else
+{
+    <h2>Инвентаризация СИЗ: @Model.Item.Department</h2>
+
+    <div class="card card-body mb-3">
+        <div><strong>Ответственный:</strong> @Model.Item.ResponsibleName</div>
+        <div><strong>Дата:</strong> @Model.Item.InventoryDate.ToString("dd.MM.yyyy")</div>
+        <div><strong>Всего СИЗ:</strong> @Model.Item.TotalItems</div>
+        <div><strong>Негодных:</strong> @Model.Item.DefectiveItems</div>
+        <div><strong>Заключение:</strong> @Model.Item.Conclusion</div>
+        <div><strong>Статус:</strong> @(Model.Item.IsCompleted ? "Завершена" : "В работе")</div>
+        @if (Model.Item.IsCompleted)
+        {
+            <div><strong>Завершена:</strong> @Model.Item.CompletedAt?.ToString("dd.MM.yyyy HH:mm")</div>
+            <div><strong>Кем:</strong> @Model.Item.CompletedBy</div>
+        }
+    </div>
+
+    <form method="post" asp-page-handler="Checklist" asp-route-id="@Model.Item.Id" class="card card-body mb-3">
+        <h5>Чек-лист инвентаризации</h5>
+
+        <div class="row g-2 mb-3">
+            <div class="col-md-4">
+                <label>Всего СИЗ</label>
+                <input asp-for="TotalItems" type="number" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label>Негодных СИЗ</label>
+                <input asp-for="DefectiveItems" type="number" class="form-control" />
+            </div>
+            <div class="col-md-12">
+                <label>Заключение</label>
+                <textarea asp-for="Conclusion" class="form-control"></textarea>
+            </div>
+        </div>
+
+        @for (var i = 0; i < Model.Item.Checklist.Count; i++)
+        {
+            <div class="form-check mb-2">
+                <input type="checkbox" class="form-check-input" asp-for="ChecklistStates[i]" disabled="@(Model.CanManageChecklist ? null : "disabled")" />
+                <label class="form-check-label">@Model.Item.Checklist[i].Name</label>
+            </div>
+        }
+
+        @if (Model.CanManageChecklist && !Model.Item.IsCompleted)
+        {
+            <button class="btn btn-primary" type="submit">Сохранить чек-лист</button>
+        }
+    </form>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <form method="post" asp-page-handler="Confirm" asp-route-id="@Model.Item.Id">
+            <button class="btn btn-outline-success" type="submit">Подтвердить участие</button>
+        </form>
+
+        @if (Model.CanManageChecklist && !Model.Item.IsCompleted)
+        {
+            <form method="post" asp-page-handler="Complete" asp-route-id="@Model.Item.Id">
+                <button class="btn btn-success" type="submit">Завершить инвентаризацию</button>
+            </form>
+        }
+
+        <a class="btn btn-outline-secondary" href="/PpeInventory">Назад</a>
+    </div>
+}

@@ -7,4 +7,7 @@
     <Project Path="src/Diploma1.Web/Diploma1.Web.csproj" />
     <Project Path="src/Diploma1.WebApi/Diploma1.WebApi.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Diploma1.ArchitectureTests/Diploma1.ArchitectureTests.csproj" />
+  </Folder>
 </Solution>

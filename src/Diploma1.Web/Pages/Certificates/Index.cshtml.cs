@@ -1,6 +1,6 @@
 using Diploma1.Web.Services;
 using Diploma1.Application.Interfaces;
-using Diploma1.Domain.Enums;
+using Diploma1.Application.StoreModels;
 using Diploma1.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -9,17 +9,15 @@ using System.ComponentModel.DataAnnotations;
 
 public class CertificatesIndexModel : PageModel
 {
-    private readonly CertificateStoreService _store;
-    private readonly IEmployeeService _employeeService;
-    private readonly NotificationService _notificationService;
+    private readonly ICertificateStoreService _store;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ICertificateUseCaseService _useCase;
 
-    public CertificatesIndexModel(CertificateStoreService store, IEmployeeService employeeService, NotificationService notificationService, UserManager<ApplicationUser> userManager)
+    public CertificatesIndexModel(ICertificateStoreService store, UserManager<ApplicationUser> userManager, ICertificateUseCaseService useCase)
     {
         _store = store;
-        _employeeService = employeeService;
-        _notificationService = notificationService;
         _userManager = userManager;
+        _useCase = useCase;
     }
 
     [BindProperty]
@@ -67,28 +65,20 @@ public class CertificatesIndexModel : PageModel
             contentType = Upload.ContentType;
         }
 
-        _store.Add(new CertificateItem
+        var result = await _useCase.SubmitAsync(
+            User.Identity?.Name ?? "unknown",
+            (await _userManager.GetUserAsync(User))?.Email ?? string.Empty,
+            Input.Title,
+            Input.Comment,
+            Input.ExpiryDate,
+            fileName,
+            contentType,
+            content);
+        if (!result.IsSuccess)
         {
-            EmployeeUserName = User.Identity?.Name ?? "unknown",
-            EmployeeEmail = (await _userManager.GetUserAsync(User))?.Email ?? string.Empty,
-            Title = Input.Title,
-            Comment = Input.Comment,
-            Status = "Отправлено",
-            ExpiryDate = Input.ExpiryDate,
-            FileContent = content,
-            FileName = fileName,
-            ContentType = contentType
-        });
-
-        var engineers = (await _employeeService.GetAllAsync())
-            .Where(x => x.Role == Role.SafetyEngineer || x.Role == Role.Administrator)
-            .Select(x => x.Email)
-            .Distinct()
-            .ToList();
-
-        foreach (var email in engineers)
-        {
-            await _notificationService.SendAsync(email, "Новая справка", $"Пользователь {User.Identity?.Name} отправил новую справку: {Input.Title}");
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось отправить справку.");
+            Items = _store.GetAll();
+            return Page();
         }
 
         return RedirectToPage();
@@ -99,14 +89,12 @@ public class CertificatesIndexModel : PageModel
         if (!(User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer")))
             return Forbid();
 
-        if (_store.SetStatus(id, "Подтверждена"))
+        var result = await _useCase.ApproveAsync(id);
+        if (!result.IsSuccess)
         {
-            var item = _store.GetAll().FirstOrDefault(x => x.Id == id);
-            if (item is not null)
-            {
-                var to = item.EmployeeEmail;
-                await _notificationService.SendAsync(to, "Справка подтверждена", $"Ваша справка '{item.Title}' подтверждена инженером.");
-            }
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось подтвердить справку.");
+            Items = _store.GetAll();
+            return Page();
         }
 
         return RedirectToPage();

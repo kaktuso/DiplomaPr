@@ -29,36 +29,67 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2"><label>Дата</label><input asp-for="Input.InventoryDate" type="date" class="form-control" /></div>
-            <div class="col-md-2"><label>Всего СИЗ</label><input asp-for="Input.TotalItems" type="number" class="form-control" /></div>
-            <div class="col-md-2"><label>Негодных</label><input asp-for="Input.DefectiveItems" type="number" class="form-control" /></div>
-            <div class="col-md-12"><label>Заключение</label><textarea asp-for="Input.Conclusion" class="form-control"></textarea></div>
+            <div class="col-md-3"><label>Дата</label><input asp-for="Input.InventoryDate" type="date" class="form-control" /></div>
         </div>
         <button class="btn btn-primary mt-3" type="submit">Сохранить</button>
     </form>
 }
 
+<h5>Запланированные инвентаризации</h5>
 <table class="table table-striped">
     <thead>
         <tr>
             <th>Отдел</th>
             <th>Ответственный</th>
             <th>Дата</th>
-            <th>Всего СИЗ</th>
-            <th>Негодных</th>
-            <th>Заключение</th>
+            <th>Действия</th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var p in Model.Items)
+        @foreach (var p in Model.PlannedItems)
         {
             <tr>
                 <td>@p.Department</td>
                 <td>@p.ResponsibleName</td>
                 <td>@p.InventoryDate.ToString("dd.MM.yyyy")</td>
-                <td>@p.TotalItems</td>
-                <td>@p.DefectiveItems</td>
+                <td class="d-flex gap-1 flex-wrap">
+                    <a class="btn btn-sm btn-outline-secondary" href="/PpeInventory/Details/@p.Id">Открыть</a>
+                    @if (canManage)
+                    {
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="d-inline">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Удалить инвентаризацию СИЗ?')">Удалить</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Завершенные инвентаризации</h5>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Отдел</th>
+            <th>Ответственный</th>
+            <th>Дата</th>
+            <th>Завершена</th>
+            <th>Кем завершена</th>
+            <th>Заключение</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model.CompletedItems)
+        {
+            <tr>
+                <td>@p.Department</td>
+                <td>@p.ResponsibleName</td>
+                <td>@p.InventoryDate.ToString("dd.MM.yyyy")</td>
+                <td>@p.CompletedAt?.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@p.CompletedBy</td>
                 <td>@p.Conclusion</td>
+                <td><a class="btn btn-sm btn-outline-secondary" href="/PpeInventory/Details/@p.Id">Открыть</a></td>
             </tr>
         }
     </tbody>

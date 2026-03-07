@@ -304,6 +304,10 @@ IF COL_LENGTH('dbo.Briefings', 'ChecklistJson') IS NULL
     ALTER TABLE [dbo].[Briefings] ADD [ChecklistJson] nvarchar(max) NOT NULL CONSTRAINT DF_Briefings_ChecklistJson DEFAULT N'[]';
 IF COL_LENGTH('dbo.Briefings', 'ConfirmationsJson') IS NULL
     ALTER TABLE [dbo].[Briefings] ADD [ConfirmationsJson] nvarchar(max) NOT NULL CONSTRAINT DF_Briefings_ConfirmationsJson DEFAULT N'[]';
+
+UPDATE [dbo].[Attestations]
+SET [NextAttemptDate] = DATEADD(day, 1, CAST(GETDATE() AS date))
+WHERE [Status] = 2 AND [NextAttemptDate] IS NULL;
 ");
     }
 }

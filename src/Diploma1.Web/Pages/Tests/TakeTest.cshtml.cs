@@ -61,7 +61,7 @@ public class TakeTestModel : PageModel
             return;
         }
 
-        if (activeAttestation.Date.Date > DateTime.UtcNow.Date)
+        if (activeAttestation.Date.Date > DateTime.Today)
         {
             AccessMessage = $"Тест станет доступен с {activeAttestation.Date:dd.MM.yyyy}.";
             return;
@@ -134,6 +134,8 @@ public class TakeTestModel : PageModel
 
         employee ??= employees.FirstOrDefault(e =>
             string.Equals(e.Email, User.Identity?.Name, StringComparison.OrdinalIgnoreCase));
+
+        employee ??= employees.FirstOrDefault(e => e.Role == Role.Employee);
 
         return employee;
     }

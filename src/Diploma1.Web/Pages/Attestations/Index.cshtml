@@ -55,9 +55,6 @@
                 <td>@(att.ScorePercent.HasValue ? $"{att.ScorePercent}%" : "-")</td>
                 <td>
                     <a href="/Attestations/Edit/@att.Id" class="btn btn-sm btn-outline-primary">Изменить</a>
-                    <form method="post" asp-page-handler="Complete" asp-route-id="@att.Id" class="d-inline">
-                        <button type="submit" class="btn btn-sm btn-success">Завершить</button>
-                    </form>
                     <form method="post" asp-page-handler="Cancel" asp-route-id="@att.Id" class="d-inline">
                         <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Отменить назначенную аттестацию?')">Отменить</button>
                     </form>
@@ -67,7 +64,7 @@
     </tbody>
 </table>
 
-<h4 class="mt-4">Последние результаты тестирования</h4>
+<h4 class="mt-4">Результаты аттестаций за все время</h4>
 <table class="table table-bordered">
     <thead>
         <tr>

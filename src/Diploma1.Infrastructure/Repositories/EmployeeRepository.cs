@@ -35,14 +35,42 @@ namespace Diploma1.Infrastructure.Repositories
             }
             else
             {
-                _context.Entry(existing).CurrentValues.SetValues(employee);
+                existing.Position = employee.Position;
+                existing.DepartmentId = employee.DepartmentId;
+                existing.WorkplaceId = employee.WorkplaceId;
+                existing.Role = employee.Role;
+                existing.AssignedEngineerId = employee.AssignedEngineerId;
+                existing.FullName = employee.FullName;
+                existing.Email = employee.Email;
             }
         }
 
         public async Task DeleteAsync(Guid id)
         {
             var entity = await _context.Employees.FindAsync(id);
-            if (entity != null) _context.Employees.Remove(entity);
+            if (entity is null)
+                return;
+
+            var medicalAsEmployee = _context.MedicalCommissions.Where(x => x.EmployeeId == id);
+            var medicalAsDoctor = _context.MedicalCommissions.Where(x => x.DoctorId == id);
+            _context.MedicalCommissions.RemoveRange(medicalAsEmployee);
+            _context.MedicalCommissions.RemoveRange(medicalAsDoctor);
+
+            var ppeInventories = _context.PpeInventories.Where(x => x.ResponsibleEmployeeId == id);
+            _context.PpeInventories.RemoveRange(ppeInventories);
+
+            var testResults = _context.TestResults.Where(x => x.EmployeeId == id);
+            _context.TestResults.RemoveRange(testResults);
+
+            var monitoring = _context.MonitoringRecords.Where(x => x.EmployeeId == id);
+            _context.MonitoringRecords.RemoveRange(monitoring);
+
+            var attestationsAsEmployee = _context.Attestations.Where(x => x.EmployeeId == id);
+            var attestationsAsEngineer = _context.Attestations.Where(x => x.ResponsibleEngineerId == id);
+            _context.Attestations.RemoveRange(attestationsAsEmployee);
+            _context.Attestations.RemoveRange(attestationsAsEngineer);
+
+            _context.Employees.Remove(entity);
         }
     }
 }

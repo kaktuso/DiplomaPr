@@ -13,8 +13,14 @@ namespace Diploma1.Infrastructure.Persistence
         public DbSet<Department> Departments => Set<Department>();
         public DbSet<Workplace> Workplaces => Set<Workplace>();
         public DbSet<Attestation> Attestations => Set<Attestation>();
+        public DbSet<Briefing> Briefings => Set<Briefing>();
+        public DbSet<Certificate> Certificates => Set<Certificate>();
         public DbSet<RegulatoryDocument> RegulatoryDocuments => Set<RegulatoryDocument>();
         public DbSet<MonitoringRecord> MonitoringRecords => Set<MonitoringRecord>();
+        public DbSet<MedicalCommission> MedicalCommissions => Set<MedicalCommission>();
+        public DbSet<PpeInventory> PpeInventories => Set<PpeInventory>();
+        public DbSet<Question> Questions => Set<Question>();
+        public DbSet<TestResult> TestResults => Set<TestResult>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -60,6 +66,34 @@ namespace Diploma1.Infrastructure.Persistence
                 .WithMany(e => e.MonitoringRecords)
                 .HasForeignKey(m => m.EmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MedicalCommission>()
+                .HasOne(m => m.Employee)
+                .WithMany()
+                .HasForeignKey(m => m.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MedicalCommission>()
+                .HasOne(m => m.Doctor)
+                .WithMany()
+                .HasForeignKey(m => m.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PpeInventory>()
+                .HasOne(p => p.ResponsibleEmployee)
+                .WithMany()
+                .HasForeignKey(p => p.ResponsibleEmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TestResult>()
+                .HasOne(t => t.Employee)
+                .WithMany()
+                .HasForeignKey(t => t.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Certificate>()
+                .Property(c => c.FileContent)
+                .HasColumnType("varbinary(max)");
 
             // Value Objects (Owned Entities)
             modelBuilder.Entity<Employee>().OwnsOne(e => e.Email);

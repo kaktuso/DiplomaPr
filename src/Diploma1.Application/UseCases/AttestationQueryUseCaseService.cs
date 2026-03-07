@@ -45,8 +45,6 @@ public class AttestationQueryUseCaseService : IAttestationQueryUseCaseService
         var employees = (await _employeeService.GetAllAsync()).ToDictionary(x => x.Id, x => $"{x.FirstName} {x.LastName}");
 
         return _testResultStore.GetAll()
-            .GroupBy(r => r.EmployeeId)
-            .Select(g => g.OrderByDescending(x => x.Date).First())
             .Select(r => new AttestationResultRowDto
             {
                 EmployeeFullName = employees.TryGetValue(r.EmployeeId, out var fullName) ? fullName : r.UserName,

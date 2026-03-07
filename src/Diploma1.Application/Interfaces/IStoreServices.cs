@@ -17,6 +17,7 @@ public interface ICertificateStoreService
     IReadOnlyList<CertificateItem> GetAll();
     void Add(CertificateItem item);
     bool SetStatus(Guid id, string status);
+    bool Delete(Guid id);
 }
 
 public interface IDocumentStoreService

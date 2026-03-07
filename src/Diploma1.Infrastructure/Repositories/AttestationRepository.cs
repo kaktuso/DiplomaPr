@@ -32,7 +32,12 @@ namespace Diploma1.Infrastructure.Repositories
             }
             else
             {
-                _context.Entry(existing).CurrentValues.SetValues(attestation);
+                existing.EmployeeId = attestation.EmployeeId;
+                existing.ResponsibleEngineerId = attestation.ResponsibleEngineerId;
+                existing.Date = attestation.Date;
+                existing.Status = attestation.Status;
+                existing.NextAttemptDate = attestation.NextAttemptDate;
+                existing.ResultDocumentPath = attestation.ResultDocumentPath;
             }
         }
 

@@ -35,7 +35,8 @@ public class MedicalCommissionsIndexModel : PageModel
     [BindProperty]
     public InputModel Input { get; set; } = new() { CommissionDate = DateTime.Today.AddDays(1) };
 
-    public IReadOnlyList<MedicalCommissionItem> Items { get; set; } = Array.Empty<MedicalCommissionItem>();
+    public IReadOnlyList<MedicalCommissionItem> ActiveItems { get; set; } = Array.Empty<MedicalCommissionItem>();
+    public IReadOnlyList<MedicalCommissionItem> ConductedItems { get; set; } = Array.Empty<MedicalCommissionItem>();
     public List<Diploma1.Application.DTO.EmployeeDto> Employees { get; set; } = new();
     public List<Diploma1.Application.DTO.EmployeeDto> Doctors { get; set; } = new();
     public IReadOnlyList<CertificateItem> EmployeeCertificates { get; set; } = Array.Empty<CertificateItem>();
@@ -63,9 +64,11 @@ public class MedicalCommissionsIndexModel : PageModel
     public async Task OnGetAsync()
     {
         var all = (await _employeeService.GetAllAsync()).ToList();
-        Employees = all.Where(x => x.Role == Role.Employee).ToList();
+        Employees = all;
         Doctors = all.Where(x => x.Role == Role.Doctor).ToList();
-        Items = _store.GetAll();
+        var items = _store.GetAll();
+        ActiveItems = items.Where(x => !string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+        ConductedItems = items.Where(x => string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     public async Task<IActionResult> OnGetCertificatesAsync(Guid commissionId)

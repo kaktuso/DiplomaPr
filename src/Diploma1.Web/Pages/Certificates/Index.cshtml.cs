@@ -37,19 +37,26 @@ public class CertificatesIndexModel : PageModel
         public DateTime? ExpiryDate { get; set; }
     }
 
-    public void OnGet()
+    public async Task OnGetAsync()
     {
-        Items = _store.GetAll();
+        Items = await GetItemsForCurrentUserAsync();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer"))
+        if (User.IsInRole("Doctor"))
             return Forbid();
 
         if (!ModelState.IsValid)
         {
-            Items = _store.GetAll();
+            Items = await GetItemsForCurrentUserAsync();
+            return Page();
+        }
+
+        if (Upload is null || Upload.Length == 0)
+        {
+            ModelState.AddModelError(string.Empty, "Необходимо прикрепить файл справки.");
+            Items = await GetItemsForCurrentUserAsync();
             return Page();
         }
 
@@ -77,7 +84,22 @@ public class CertificatesIndexModel : PageModel
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось отправить справку.");
-            Items = _store.GetAll();
+            Items = await GetItemsForCurrentUserAsync();
+            return Page();
+        }
+
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(Guid id)
+    {
+        var currentEmail = (await _userManager.GetUserAsync(User))?.Email ?? string.Empty;
+        var canDeleteAny = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer") || User.IsInRole("Doctor");
+        var result = await _useCase.DeleteAsync(id, currentEmail, canDeleteAny);
+        if (!result.IsSuccess)
+        {
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось удалить справку.");
+            Items = await GetItemsForCurrentUserAsync();
             return Page();
         }
 
@@ -93,19 +115,35 @@ public class CertificatesIndexModel : PageModel
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось подтвердить справку.");
-            Items = _store.GetAll();
+            Items = await GetItemsForCurrentUserAsync();
             return Page();
         }
 
         return RedirectToPage();
     }
 
-    public IActionResult OnGetDownload(Guid id)
+    public async Task<IActionResult> OnGetDownload(Guid id)
     {
         var item = _store.GetAll().FirstOrDefault(x => x.Id == id);
         if (item is null || item.FileContent.Length == 0)
             return NotFound();
 
+        var canReadAny = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer") || User.IsInRole("Doctor");
+        var currentEmail = (await _userManager.GetUserAsync(User))?.Email ?? string.Empty;
+        if (!canReadAny && !string.Equals(item.EmployeeEmail, currentEmail, StringComparison.OrdinalIgnoreCase))
+            return Forbid();
+
         return File(item.FileContent, string.IsNullOrWhiteSpace(item.ContentType) ? "application/octet-stream" : item.ContentType, item.FileName);
+    }
+
+    private async Task<IReadOnlyList<CertificateItem>> GetItemsForCurrentUserAsync()
+    {
+        var all = _store.GetAll();
+        var canReadAny = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer") || User.IsInRole("Doctor");
+        if (canReadAny)
+            return all;
+
+        var currentEmail = (await _userManager.GetUserAsync(User))?.Email ?? string.Empty;
+        return all.Where(x => string.Equals(x.EmployeeEmail, currentEmail, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 }

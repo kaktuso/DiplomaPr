@@ -65,4 +65,17 @@ public class CertificateUseCaseService : ICertificateUseCaseService
 
         return UseCaseResult.Success();
     }
+
+    public Task<UseCaseResult> DeleteAsync(Guid id, string currentUserEmail, bool canDeleteAny)
+    {
+        var item = _store.GetAll().FirstOrDefault(x => x.Id == id);
+        if (item is null)
+            return Task.FromResult(UseCaseResult.Fail("Справка не найдена."));
+
+        if (!canDeleteAny && !string.Equals(item.EmployeeEmail, currentUserEmail, StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(UseCaseResult.Fail("Можно удалять только свои справки."));
+
+        _store.Delete(id);
+        return Task.FromResult(UseCaseResult.Success());
+    }
 }

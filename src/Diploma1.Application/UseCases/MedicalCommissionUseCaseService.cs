@@ -35,7 +35,7 @@ public class MedicalCommissionUseCaseService : IMedicalCommissionUseCaseService
         var allEmployees = (await _employeeService.GetAllAsync()).ToList();
         var allWorkplaces = (await _workplaceService.GetAllAsync()).ToDictionary(x => x.Id, x => x.Name);
 
-        var employee = allEmployees.FirstOrDefault(x => x.Id == employeeId && x.Role == Role.Employee);
+        var employee = allEmployees.FirstOrDefault(x => x.Id == employeeId);
         var doctor = allEmployees.FirstOrDefault(x => x.Id == doctorId && x.Role == Role.Doctor);
         if (employee is null || doctor is null)
             return UseCaseResult.Fail("Сотрудник или врач не найден.");
@@ -47,6 +47,7 @@ public class MedicalCommissionUseCaseService : IMedicalCommissionUseCaseService
         _store.AddOrUpdate(new MedicalCommissionItem
         {
             EmployeeId = employee.Id,
+            DoctorId = doctor.Id,
             EmployeeName = $"{employee.FirstName} {employee.LastName}",
             EmployeeEmail = employee.Email,
             WorkplaceName = allWorkplaces.TryGetValue(employee.WorkplaceId, out var wp) ? wp : "-",

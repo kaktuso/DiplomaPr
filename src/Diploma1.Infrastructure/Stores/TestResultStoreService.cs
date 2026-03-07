@@ -1,66 +1,65 @@
 using Diploma1.Application.Interfaces;
 using Diploma1.Application.StoreModels;
-using Microsoft.AspNetCore.Hosting;
+using Diploma1.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Diploma1.Infrastructure.Stores;
 
 public class TestResultStoreService : ITestResultStoreService
 {
-    private readonly string _filePath;
-    private readonly object _sync = new();
-    private readonly List<TestResultItem> _results = new();
+    private readonly AppDbContext _context;
+    private readonly IDataChangeNotifier _notifier;
 
-    public TestResultStoreService(IWebHostEnvironment environment)
+    public TestResultStoreService(AppDbContext context, IDataChangeNotifier notifier)
     {
-        var dataDir = Path.Combine(environment.ContentRootPath, "App_Data");
-        Directory.CreateDirectory(dataDir);
-        _filePath = Path.Combine(dataDir, "test-results.json");
-
-        if (File.Exists(_filePath))
-        {
-            var json = File.ReadAllText(_filePath);
-            if (!string.IsNullOrWhiteSpace(json))
-            {
-                var saved = System.Text.Json.JsonSerializer.Deserialize<List<TestResultItem>>(json);
-                if (saved is { Count: > 0 })
-                    _results.AddRange(saved);
-            }
-        }
+        _context = context;
+        _notifier = notifier;
     }
 
     public void Add(TestResultItem item)
     {
-        lock (_sync)
+        item.Id = item.Id == Guid.Empty ? Guid.NewGuid() : item.Id;
+        item.Date = item.Date == default ? DateTime.UtcNow : item.Date;
+
+        _context.TestResults.Add(new Diploma1.Domain.Entities.TestResult
         {
-            item.Id = item.Id == Guid.Empty ? Guid.NewGuid() : item.Id;
-            item.Date = item.Date == default ? DateTime.UtcNow : item.Date;
-            _results.Add(item);
-            Save();
-        }
+            Id = item.Id,
+            EmployeeId = item.EmployeeId,
+            UserName = item.UserName,
+            Correct = item.Correct,
+            Total = item.Total,
+            Date = item.Date
+        });
+        _context.SaveChanges();
+        _notifier.NotifyDataChangedAsync().GetAwaiter().GetResult();
     }
 
-    public IReadOnlyList<TestResultItem> GetAll()
-    {
-        lock (_sync)
+    public IReadOnlyList<TestResultItem> GetAll() => _context.TestResults
+        .AsNoTracking()
+        .OrderByDescending(x => x.Date)
+        .Select(x => new TestResultItem
         {
-            return _results.OrderByDescending(x => x.Date).ToList();
-        }
-    }
+            Id = x.Id,
+            EmployeeId = x.EmployeeId,
+            UserName = x.UserName,
+            Correct = x.Correct,
+            Total = x.Total,
+            Date = x.Date
+        })
+        .ToList();
 
-    public TestResultItem? GetLatestForEmployee(Guid employeeId)
-    {
-        lock (_sync)
+    public TestResultItem? GetLatestForEmployee(Guid employeeId) => _context.TestResults
+        .AsNoTracking()
+        .Where(x => x.EmployeeId == employeeId)
+        .OrderByDescending(x => x.Date)
+        .Select(x => new TestResultItem
         {
-            return _results
-                .Where(x => x.EmployeeId == employeeId)
-                .OrderByDescending(x => x.Date)
-                .FirstOrDefault();
-        }
-    }
-
-    private void Save()
-    {
-        var json = System.Text.Json.JsonSerializer.Serialize(_results);
-        File.WriteAllText(_filePath, json);
-    }
+            Id = x.Id,
+            EmployeeId = x.EmployeeId,
+            UserName = x.UserName,
+            Correct = x.Correct,
+            Total = x.Total,
+            Date = x.Date
+        })
+        .FirstOrDefault();
 }

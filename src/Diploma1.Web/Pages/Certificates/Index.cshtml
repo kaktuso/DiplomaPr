@@ -4,12 +4,15 @@
 @attribute [Authorize]
 @{
     ViewData["Title"] = "Справки и подтверждения";
-    var canReview = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer");
+    var canViewAny = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer") || User.IsInRole("Doctor");
+    var canApprove = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer");
+    var canUpload = !User.IsInRole("Doctor");
+    var currentUserEmail = User.FindFirst("email")?.Value ?? User.Identity?.Name;
 }
 
 <h2>Справки и подтверждения</h2>
 
-@if (!canReview)
+@if (canUpload)
 {
     <form method="post" enctype="multipart/form-data" class="card card-body mb-3">
         <h5>Отправка справки инженеру</h5>
@@ -38,10 +41,16 @@
                 {
                     <a class="btn btn-sm btn-outline-primary" href="/Certificates/Index?handler=Download&id=@c.Id">Файл</a>
                 }
-                @if (canReview && c.Status != "Подтверждена")
+                @if (canApprove && c.Status != "Подтверждена")
                 {
                     <form method="post" asp-page-handler="Approve" asp-route-id="@c.Id" class="d-inline">
                         <button class="btn btn-sm btn-success">Подтвердить</button>
+                    </form>
+                }
+                @if (canViewAny || (!string.IsNullOrWhiteSpace(currentUserEmail) && string.Equals(c.EmployeeEmail, currentUserEmail, StringComparison.OrdinalIgnoreCase)))
+                {
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="d-inline">
+                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить эту справку?')">Удалить</button>
                     </form>
                 }
             </td>

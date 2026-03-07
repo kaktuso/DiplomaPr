@@ -32,6 +32,7 @@ public class PpeInventoryUseCaseService : IPpeInventoryUseCaseService
         _store.Add(new PpeInventoryItem
         {
             Department = department,
+            ResponsibleEmployeeId = responsible.Id,
             ResponsibleName = $"{responsible.FirstName} {responsible.LastName}",
             ResponsibleEmail = responsible.Email,
             InventoryDate = inventoryDate,

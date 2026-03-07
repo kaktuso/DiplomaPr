@@ -69,6 +69,7 @@ public class MedicalCommissionItem
 {
     public Guid Id { get; set; }
     public Guid EmployeeId { get; set; }
+    public Guid DoctorId { get; set; }
     public string EmployeeName { get; set; } = string.Empty;
     public string EmployeeEmail { get; set; } = string.Empty;
     public string WorkplaceName { get; set; } = string.Empty;
@@ -88,6 +89,7 @@ public class PpeInventoryItem
 {
     public Guid Id { get; set; }
     public string Department { get; set; } = string.Empty;
+    public Guid ResponsibleEmployeeId { get; set; }
     public string ResponsibleName { get; set; } = string.Empty;
     public string ResponsibleEmail { get; set; } = string.Empty;
     public DateTime InventoryDate { get; set; }

@@ -22,17 +22,9 @@ public class AttestationsIndexModel : PageModel
 
     public async Task OnGetAsync()
     {
-        Attestations = (await _queryUseCase.GetAttestationsAsync(StatusFilter)).ToList();
+        var effectiveFilter = string.IsNullOrWhiteSpace(StatusFilter) ? "InProgress" : StatusFilter;
+        Attestations = (await _queryUseCase.GetAttestationsAsync(effectiveFilter)).ToList();
         LatestResults = (await _queryUseCase.GetLatestResultsAsync()).ToList();
-    }
-
-    public async Task<IActionResult> OnPostCompleteAsync(Guid id)
-    {
-        var result = await _useCase.CompleteAsync(id);
-        if (!result.IsSuccess)
-            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось завершить аттестацию.");
-
-        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostCancelAsync(Guid id)

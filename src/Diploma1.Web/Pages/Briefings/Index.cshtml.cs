@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.ComponentModel.DataAnnotations;
 
-public class BriefingsIndexModel : PageModel
+public class BriefingsIndexModel : PagedPageModel
 {
     private readonly IBriefingStoreService _store;
     private readonly IDepartmentService _departmentService;
@@ -52,8 +52,7 @@ public class BriefingsIndexModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? ResponsibleFilter { get; set; }
 
-    [BindProperty(SupportsGet = true)]
-    public bool OnlyRisk { get; set; }
+    private const int PageSize = 10;
 
     public class BriefingInput
     {
@@ -78,12 +77,15 @@ public class BriefingsIndexModel : PageModel
             && (string.IsNullOrWhiteSpace(DepartmentFilter)
                 || string.Equals(x.Department, DepartmentFilter, StringComparison.OrdinalIgnoreCase))
             && (string.IsNullOrWhiteSpace(ResponsibleFilter)
-                || x.Instructor.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase))
-            && (!OnlyRisk || IsRiskBriefing(x)))
+                || x.Instructor.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
-        PlannedItems = filtered.Where(x => !x.IsCompleted).ToList();
-        CompletedItems = filtered.Where(x => x.IsCompleted).ToList();
+        var planned = filtered.Where(x => !x.IsCompleted).ToList();
+        var completed = filtered.Where(x => x.IsCompleted).ToList();
+
+        var paged = ApplyPaging(filtered, PageSize).Select(x => x.Id).ToHashSet();
+        PlannedItems = planned.Where(x => paged.Contains(x.Id)).ToList();
+        CompletedItems = completed.Where(x => paged.Contains(x.Id)).ToList();
         Departments = (await _departmentService.GetAllAsync()).ToList();
         Engineers = (await _employeeService.GetAllAsync())
             .Where(x => x.Role == Role.SafetyEngineer || x.Role == Role.Administrator)

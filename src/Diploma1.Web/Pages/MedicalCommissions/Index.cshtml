@@ -9,6 +9,18 @@
 
 <h2>Медкомиссии</h2>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по сотруднику/врачу/месту" /></div>
+    <div class="col-md-3">
+        <select name="StatusFilter" class="form-control">
+            <option value="">Все статусы</option>
+            <option value="Назначена" selected="@(Model.StatusFilter == "Назначена")">Назначена</option>
+            <option value="Проведена" selected="@(Model.StatusFilter == "Проведена")">Проведена</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Фильтровать</button></div>
+</form>
+
 @if (canManage)
 {
     <div class="mb-3 d-flex gap-2">
@@ -111,6 +123,11 @@
         }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&StatusFilter={Uri.EscapeDataString(Model.StatusFilter ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />
 
 <h5 class="mt-4">Проведенные медкомиссии</h5>
 <table class="table table-striped">

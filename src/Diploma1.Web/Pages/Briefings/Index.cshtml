@@ -29,10 +29,6 @@
         <div class="col-md-3">
             <input type="text" name="ResponsibleFilter" value="@Model.ResponsibleFilter" class="form-control" placeholder="Ответственный" />
         </div>
-        <div class="col-md-2 form-check d-flex align-items-center ms-2">
-            <input class="form-check-input me-2" type="checkbox" name="OnlyRisk" value="true" @(Model.OnlyRisk ? "checked" : "") />
-            <label class="form-check-label">Только риск</label>
-        </div>
         <div class="col-md-1">
             <button class="btn btn-outline-primary w-100" type="submit">OK</button>
         </div>
@@ -135,7 +131,7 @@
     <h4>Проведенные инструктажи</h4>
 </div>
 <div class="mb-2">
-    <a href="/Briefings/Index?handler=ExportCompleted&Search=@Model.Search&DepartmentFilter=@Model.DepartmentFilter&ResponsibleFilter=@Model.ResponsibleFilter&OnlyRisk=@Model.OnlyRisk"
+    <a href="/Briefings/Index?handler=ExportCompleted&Search=@Model.Search&DepartmentFilter=@Model.DepartmentFilter&ResponsibleFilter=@Model.ResponsibleFilter"
        class="btn btn-outline-success btn-sm">Экспорт проведённых в Excel</a>
 </div>
 <div class="soft-divider"></div>
@@ -168,3 +164,8 @@
     }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&DepartmentFilter={Uri.EscapeDataString(Model.DepartmentFilter ?? string.Empty)}&ResponsibleFilter={Uri.EscapeDataString(Model.ResponsibleFilter ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />

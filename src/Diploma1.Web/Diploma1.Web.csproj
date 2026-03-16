@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Pages\Shared\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Diploma1.Infrastructure\Diploma1.Infrastructure.csproj" />
   </ItemGroup>
 

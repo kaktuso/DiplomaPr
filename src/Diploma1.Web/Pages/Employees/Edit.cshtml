@@ -8,13 +8,14 @@
 <h2>Редактировать сотрудника</h2>
 
 <form method="post">
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
     <input type="hidden" asp-for="Input.Id" />
     <input type="hidden" asp-for="Input.OriginalEmail" />
-    <div class="form-group"><label>Имя</label><input asp-for="Input.FirstName" class="form-control" /></div>
-    <div class="form-group"><label>Фамилия</label><input asp-for="Input.LastName" class="form-control" /></div>
-    <div class="form-group"><label>Отчество</label><input asp-for="Input.MiddleName" class="form-control" /></div>
-    <div class="form-group"><label>Email</label><input asp-for="Input.Email" class="form-control" /></div>
-    <div class="form-group"><label>Логин для входа</label><input asp-for="Input.Login" class="form-control" /></div>
+    <div class="form-group"><label>Имя</label><input asp-for="Input.FirstName" class="form-control no-digits" /><span asp-validation-for="Input.FirstName" class="text-danger"></span></div>
+    <div class="form-group"><label>Фамилия</label><input asp-for="Input.LastName" class="form-control no-digits" /><span asp-validation-for="Input.LastName" class="text-danger"></span></div>
+    <div class="form-group"><label>Отчество</label><input asp-for="Input.MiddleName" class="form-control no-digits" /></div>
+    <div class="form-group"><label>Email</label><input asp-for="Input.Email" class="form-control" /><span asp-validation-for="Input.Email" class="text-danger"></span></div>
+    <div class="form-group"><label>Логин для входа</label><input asp-for="Input.Login" class="form-control" /><span asp-validation-for="Input.Login" class="text-danger"></span></div>
     <div class="form-group"><label>Новый пароль (оставьте пустым, чтобы не менять)</label><input asp-for="Input.NewPassword" type="password" class="form-control" /></div>
     <div class="form-group"><label>Должность</label><input asp-for="Input.Position" class="form-control" /></div>
     <div class="form-group">
@@ -25,15 +26,17 @@
                 <option value="@dep.Id">@dep.Name</option>
             }
         </select>
+        <span asp-validation-for="Input.DepartmentId" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Рабочее место</label>
         <select asp-for="Input.WorkplaceId" class="form-control">
             @foreach (var wp in Model.Workplaces)
             {
-                <option value="@wp.Id">@wp.Name</option>
+                <option value="@wp.Id" data-department-id="@wp.DepartmentId">@wp.Name</option>
             }
         </select>
+        <span asp-validation-for="Input.WorkplaceId" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Роль</label>
@@ -47,3 +50,37 @@
     <button type="submit" class="btn btn-primary mt-3">Сохранить</button>
     <a href="/Employees" class="btn btn-secondary mt-3">Отмена</a>
 </form>
+
+<script>
+    (function () {
+        const department = document.getElementById('Input_DepartmentId');
+        const workplace = document.getElementById('Input_WorkplaceId');
+
+        function filterWorkplaces() {
+            if (!department || !workplace) return;
+            const depId = department.value;
+            Array.from(workplace.options).forEach(function (o) {
+                const optionDep = o.getAttribute('data-department-id');
+                if (!optionDep) return;
+                o.hidden = !!depId && optionDep !== depId;
+            });
+
+            const selected = workplace.options[workplace.selectedIndex];
+            if (selected && selected.hidden) {
+                const firstVisible = Array.from(workplace.options).find(o => !o.hidden);
+                if (firstVisible) workplace.value = firstVisible.value;
+            }
+        }
+
+        document.querySelectorAll('.no-digits').forEach(function (el) {
+            el.addEventListener('input', function () {
+                this.value = this.value.replace(/\d+/g, '');
+            });
+        });
+
+        if (department) {
+            department.addEventListener('change', filterWorkplaces);
+            filterWorkplaces();
+        }
+    })();
+</script>

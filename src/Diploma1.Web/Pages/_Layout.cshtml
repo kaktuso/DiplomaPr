@@ -29,8 +29,8 @@
 
                     @if (User.IsInRole("SafetyEngineer") || User.IsInRole("Administrator"))
                     {
-                        <a class="side-link" href="/Attestations"><span class="side-icon">📋</span><span class="side-text">Аттестации</span></a>
-                        <a class="side-link" href="/Tests/ManageQuestions"><span class="side-icon">❓</span><span class="side-text">Вопросы тестов</span></a>
+                        <!--<a class="side-link" href="/Attestations"><span class="side-icon">📋</span><span class="side-text">Аттестации</span></a>-->
+                        <!--<a class="side-link" href="/Tests/ManageQuestions"><span class="side-icon">❓</span><span class="side-text">Вопросы тестов</span></a>-->
                         <a class="side-link" href="/Briefings"><span class="side-icon">🧯</span><span class="side-text">Инструктажи</span></a>
                         <a class="side-link" href="/PpeInventory"><span class="side-icon">🦺</span><span class="side-text">Инвентаризация СИЗ</span></a>
                         <a class="side-link" href="/Dashboards/Overview"><span class="side-icon">📊</span><span class="side-text">Дашборд</span></a>
@@ -38,9 +38,9 @@
 
                     <a class="side-link" href="/Documents"><span class="side-icon">📄</span><span class="side-text">Документы</span></a>
                     <a class="side-link" href="/Monitoring"><span class="side-icon">📈</span><span class="side-text">Мониторинг</span></a>
-                    <a class="side-link" href="/MedicalCommissions"><span class="side-icon">🩺</span><span class="side-text">Медкомиссии</span></a>
+                    <!--<a class="side-link" href="/MedicalCommissions"><span class="side-icon">🩺</span><span class="side-text">Медкомиссии</span></a>-->
                     <a class="side-link" href="/System/NetworkInfo"><span class="side-icon">🌐</span><span class="side-text">Сеть</span></a>
-                    <a class="side-link" href="/Tests/TakeTest"><span class="side-icon">🧪</span><span class="side-text">Тесты</span></a>
+                    <!--<a class="side-link" href="/Tests/TakeTest"><span class="side-icon">🧪</span><span class="side-text">Тесты</span></a>-->
                     <a class="side-link" href="/Certificates"><span class="side-icon">🧾</span><span class="side-text">Справки</span></a>
                 }
             </nav>
@@ -138,6 +138,59 @@
             });
 
             connection.start().catch(function () { });
+        })();
+
+        (function () {
+            function sanitizeNumberInput(input) {
+                const allowDecimal = input.step && input.step !== '1';
+                let value = input.value || '';
+
+                value = value.replace(/[^\d.,-]/g, '');
+                value = value.replace(/,/g, '.');
+                value = value.replace(/-/g, '');
+
+                if (!allowDecimal) {
+                    value = value.replace(/\./g, '');
+                } else {
+                    const firstDot = value.indexOf('.');
+                    if (firstDot >= 0) {
+                        value = value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, '');
+                    }
+                }
+
+                input.value = value;
+            }
+
+            document.addEventListener('input', function (e) {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (target.type !== 'number') return;
+                sanitizeNumberInput(target);
+            });
+
+            document.addEventListener('blur', function (e) {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (target.type !== 'number') return;
+
+                sanitizeNumberInput(target);
+
+                if (target.value === '') return;
+                const parsed = Number(target.value);
+                if (Number.isNaN(parsed)) {
+                    target.value = '';
+                    return;
+                }
+
+                const minAttr = target.getAttribute('min');
+                if (minAttr !== null) {
+                    const min = Number(minAttr);
+                    if (!Number.isNaN(min) && parsed < min) {
+                        target.value = String(min);
+                        return;
+                    }
+                }
+            }, true);
         })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)

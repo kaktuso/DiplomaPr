@@ -9,6 +9,12 @@
 
 <h2>Инвентаризация СИЗ</h2>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по отделу/ответственному" /></div>
+    <div class="col-md-3"><input name="ResponsibleFilter" value="@Model.ResponsibleFilter" class="form-control" placeholder="Ответственный" /></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Фильтровать</button></div>
+</form>
+
 <div class="mb-3 d-flex gap-2">
     <a class="btn btn-outline-primary" href="/PpeInventory/Index?handler=ReportWord">Отчёт Word</a>
     <a class="btn btn-outline-success" href="/PpeInventory/Index?handler=ReportExcel">Отчёт Excel</a>
@@ -65,6 +71,11 @@
         }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&ResponsibleFilter={Uri.EscapeDataString(Model.ResponsibleFilter ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />
 
 <h5 class="mt-4">Завершенные инвентаризации</h5>
 <table class="table table-striped">

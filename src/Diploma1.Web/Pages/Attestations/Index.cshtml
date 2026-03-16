@@ -12,6 +12,9 @@
 
 <form method="get" class="row g-2 mt-2 mb-3">
     <div class="col-md-4">
+        <input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по сотруднику/инженеру" />
+    </div>
+    <div class="col-md-4">
         <select name="StatusFilter" class="form-control">
             <option value="">Все статусы</option>
             <option value="InProgress">В процессе</option>
@@ -63,6 +66,11 @@
         }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&StatusFilter={Uri.EscapeDataString(Model.StatusFilter ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />
 
 <h4 class="mt-4">Результаты аттестаций за все время</h4>
 <table class="table table-bordered">

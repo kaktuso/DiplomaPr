@@ -8,10 +8,12 @@
 
 <h2>Редактировать отдел</h2>
 <form method="post">
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
     <input type="hidden" asp-for="Input.Id" />
     <div class="form-group">
         <label>Название</label>
         <input asp-for="Input.Name" class="form-control" />
+        <span asp-validation-for="Input.Name" class="text-danger"></span>
     </div>
     <button type="submit" class="btn btn-primary mt-3">Сохранить</button>
     <a href="/Departments" class="btn btn-secondary mt-3">Отмена</a>

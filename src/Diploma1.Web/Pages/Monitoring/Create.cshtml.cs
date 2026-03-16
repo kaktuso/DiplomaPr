@@ -4,6 +4,7 @@ using Diploma1.Application.Interfaces;
 using Diploma1.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using System.ComponentModel.DataAnnotations;
 
 public class CreateMonitoringModel : PageModel
 {
@@ -26,9 +27,13 @@ public class CreateMonitoringModel : PageModel
 
     public class InputModel
     {
+        [Range(0, double.MaxValue, ErrorMessage = "Значение не может быть отрицательным")]
         public double Temperature { get; set; }
+        [Range(0, double.MaxValue, ErrorMessage = "Значение не может быть отрицательным")]
         public double Illumination { get; set; }
+        [Range(0, double.MaxValue, ErrorMessage = "Значение не может быть отрицательным")]
         public double Noise { get; set; }
+        [Range(0, double.MaxValue, ErrorMessage = "Значение не может быть отрицательным")]
         public double Humidity { get; set; }
         public string? HazardFactors { get; set; }
     }
@@ -37,6 +42,9 @@ public class CreateMonitoringModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
+        if (!ModelState.IsValid)
+            return Page();
+
         var minTemp = _config.GetValue<double>("BelarusNorms:MinTemperature");
         var maxTemp = _config.GetValue<double>("BelarusNorms:MaxTemperature");
         var minIllum = _config.GetValue<double>("BelarusNorms:MinIllumination");

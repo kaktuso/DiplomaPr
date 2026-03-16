@@ -11,6 +11,21 @@
 {
     <a href="/Employees/Create" class="btn btn-primary">Добавить сотрудника</a>
 }
+
+<form method="get" class="row g-2 mt-2 mb-3">
+    <div class="col-md-4"><input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по ФИО/email/должности" /></div>
+    <div class="col-md-3">
+        <select name="RoleFilter" class="form-control">
+            <option value="">Все роли</option>
+            <option value="Administrator" selected="@(Model.RoleFilter == "Administrator")">Administrator</option>
+            <option value="SafetyEngineer" selected="@(Model.RoleFilter == "SafetyEngineer")">SafetyEngineer</option>
+            <option value="Doctor" selected="@(Model.RoleFilter == "Doctor")">Doctor</option>
+            <option value="Employee" selected="@(Model.RoleFilter == "Employee")">Employee</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Фильтровать</button></div>
+</form>
+
 <table class="table table-striped mt-3">
     <thead>
         <tr>
@@ -49,3 +64,8 @@
         }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&RoleFilter={Uri.EscapeDataString(Model.RoleFilter ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />

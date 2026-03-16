@@ -9,6 +9,11 @@
 
 <h2>Нормативные документы</h2>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по названию/файлу" /></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Фильтровать</button></div>
+</form>
+
 @if (canManage)
 {
     <form method="post" enctype="multipart/form-data" class="card card-body mb-3">
@@ -54,3 +59,8 @@
         }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />

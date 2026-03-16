@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-public class MedicalCommissionsIndexModel : PageModel
+public class MedicalCommissionsIndexModel : PagedPageModel
 {
     private readonly IMedicalCommissionStoreService _store;
     private readonly IEmployeeService _employeeService;
@@ -42,6 +42,14 @@ public class MedicalCommissionsIndexModel : PageModel
     public IReadOnlyList<CertificateItem> EmployeeCertificates { get; set; } = Array.Empty<CertificateItem>();
     public Guid? SelectedCommissionId { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? StatusFilter { get; set; }
+
+    private const int PageSize = 10;
+
     [BindProperty]
     public ConductInputModel ConductInput { get; set; } = new() { ConductedAt = DateTime.Today };
 
@@ -66,9 +74,21 @@ public class MedicalCommissionsIndexModel : PageModel
         var all = (await _employeeService.GetAllAsync()).ToList();
         Employees = all;
         Doctors = all.Where(x => x.Role == Role.Doctor).ToList();
-        var items = _store.GetAll();
-        ActiveItems = items.Where(x => !string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
-        ConductedItems = items.Where(x => string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+        var items = _store.GetAll()
+            .Where(x => (string.IsNullOrWhiteSpace(Search)
+                        || x.EmployeeName.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.DoctorName.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.WorkplaceName.Contains(Search, StringComparison.OrdinalIgnoreCase))
+                       && (string.IsNullOrWhiteSpace(StatusFilter)
+                           || string.Equals(x.Status, StatusFilter, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var active = items.Where(x => !string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+        var conducted = items.Where(x => string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var paged = ApplyPaging(items, PageSize).Select(x => x.Id).ToHashSet();
+        ActiveItems = active.Where(x => paged.Contains(x.Id)).ToList();
+        ConductedItems = conducted.Where(x => paged.Contains(x.Id)).ToList();
     }
 
     public async Task<IActionResult> OnGetCertificatesAsync(Guid commissionId)

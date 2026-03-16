@@ -3,6 +3,7 @@ using Diploma1.Application.StoreModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Security.Claims;
+using System.ComponentModel.DataAnnotations;
 
 public class PpeInventoryDetailsModel : PageModel
 {
@@ -21,9 +22,11 @@ public class PpeInventoryDetailsModel : PageModel
     public List<bool> ChecklistStates { get; set; } = new();
 
     [BindProperty]
+    [Range(0, int.MaxValue, ErrorMessage = "Количество не может быть отрицательным")]
     public int TotalItems { get; set; }
 
     [BindProperty]
+    [Range(0, int.MaxValue, ErrorMessage = "Количество не может быть отрицательным")]
     public int DefectiveItems { get; set; }
 
     [BindProperty]
@@ -52,6 +55,14 @@ public class PpeInventoryDetailsModel : PageModel
 
     public async Task<IActionResult> OnPostChecklistAsync(Guid id)
     {
+        if (TotalItems < 0)
+            ModelState.AddModelError(nameof(TotalItems), "Количество не может быть отрицательным.");
+        if (DefectiveItems < 0)
+            ModelState.AddModelError(nameof(DefectiveItems), "Количество не может быть отрицательным.");
+
+        if (!ModelState.IsValid)
+            return OnGet(id);
+
         var currentEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? string.Empty;
         var result = await _useCase.UpdateProgressAsync(
             id,

@@ -12,6 +12,18 @@
 
 <h2>Справки и подтверждения</h2>
 
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по сотруднику/названию/комментарию" /></div>
+    <div class="col-md-3">
+        <select name="StatusFilter" class="form-control">
+            <option value="">Все статусы</option>
+            <option value="Отправлено" selected="@(Model.StatusFilter == "Отправлено")">Отправлено</option>
+            <option value="Подтверждена" selected="@(Model.StatusFilter == "Подтверждена")">Подтверждена</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Фильтровать</button></div>
+</form>
+
 @if (canUpload)
 {
     <form method="post" enctype="multipart/form-data" class="card card-body mb-3">
@@ -58,3 +70,8 @@
     }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&StatusFilter={Uri.EscapeDataString(Model.StatusFilter ?? string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />

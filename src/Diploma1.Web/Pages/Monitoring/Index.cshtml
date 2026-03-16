@@ -8,6 +8,18 @@
 <h2>Мониторинг условий труда</h2>
 <p class="text-muted">Нормативы РБ: Температура 18–24°C, Освещённость ≥ 300 лк, Шум ≤ 80 дБ, Влажность 40–60%</p>
 <a href="/Monitoring/Create" class="btn btn-primary">Добавить запись</a>
+
+<form method="get" class="row g-2 mt-2 mb-3">
+    <div class="col-md-4"><input name="Search" value="@Model.Search" class="form-control" placeholder="Поиск по сотруднику/отделу/месту" /></div>
+    <div class="col-md-3">
+        <select name="OnlyViolations" class="form-control">
+            <option value="">Все записи</option>
+            <option value="true" selected="@(Model.OnlyViolations == true)">Только нарушения</option>
+            <option value="false" selected="@(Model.OnlyViolations == false)">Только без нарушений</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Фильтровать</button></div>
+</form>
 <table class="table table-striped mt-3">
     <thead>
         <tr>
@@ -43,3 +55,8 @@
         }
     </tbody>
 </table>
+
+@{
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&OnlyViolations={(Model.OnlyViolations.HasValue ? Model.OnlyViolations.Value.ToString().ToLowerInvariant() : string.Empty)}";
+}
+<partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />

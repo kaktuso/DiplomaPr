@@ -9,6 +9,7 @@
 <h2>Изменить аттестацию</h2>
 
 <form method="post">
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
     <input type="hidden" asp-for="Input.Id" />
 
     <div class="mb-3">
@@ -19,6 +20,7 @@
                 <option value="@e.Id">@e.FirstName @e.LastName</option>
             }
         </select>
+        <span asp-validation-for="Input.EmployeeId" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
@@ -30,11 +32,13 @@
                 <option value="@e.Id">@e.FirstName @e.LastName</option>
             }
         </select>
+        <span asp-validation-for="Input.ResponsibleEngineerId" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
         <label class="form-label">Дата</label>
         <input asp-for="Input.Date" type="date" class="form-control" />
+        <span asp-validation-for="Input.Date" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
@@ -45,6 +49,7 @@
             <option value="Failed">Failed</option>
             <option value="Expired">Expired</option>
         </select>
+        <span asp-validation-for="Input.Status" class="text-danger"></span>
     </div>
 
     <button type="submit" class="btn btn-primary">Сохранить</button>

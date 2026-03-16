@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Diploma1.Application.DTO;
 using Diploma1.Application.Interfaces;
 
-public class WorkplacesIndexModel : PageModel
+public class WorkplacesIndexModel : PagedPageModel
 {
     private readonly IWorkplaceService _workplaceService;
     private readonly IDepartmentService _departmentService;
@@ -16,6 +16,14 @@ public class WorkplacesIndexModel : PageModel
 
     public List<WorkplaceRow> Workplaces { get; set; } = new();
 
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? DepartmentFilter { get; set; }
+
+    private const int PageSize = 10;
+
     public class WorkplaceRow
     {
         public WorkplaceDto Workplace { get; set; } = new();
@@ -26,6 +34,15 @@ public class WorkplacesIndexModel : PageModel
     {
         var workplaces = (await _workplaceService.GetAllAsync()).ToList();
         var departments = (await _departmentService.GetAllAsync()).ToDictionary(x => x.Id, x => x.Name);
+
+        workplaces = workplaces
+            .Where(w => (string.IsNullOrWhiteSpace(Search) || w.Name.Contains(Search, StringComparison.OrdinalIgnoreCase))
+                        && (string.IsNullOrWhiteSpace(DepartmentFilter)
+                            || (departments.TryGetValue(w.DepartmentId, out var depName)
+                                && string.Equals(depName, DepartmentFilter, StringComparison.OrdinalIgnoreCase))))
+            .ToList();
+
+        workplaces = ApplyPaging(workplaces, PageSize);
 
         Workplaces = workplaces.Select(w => new WorkplaceRow
         {

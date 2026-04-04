@@ -57,7 +57,8 @@ public class TakeTestModel : PageModel
         var activeAttestation = await GetActiveAttestationAsync(employee.Id);
         if (activeAttestation is null)
         {
-            AccessMessage = "Тест недоступен: у вас нет назначенной активной аттестации.";
+            AccessMessage = await GetRetakeLockMessageAsync(employee.Id)
+                ?? "Тест недоступен: у вас нет назначенной активной аттестации.";
             return;
         }
 
@@ -84,7 +85,8 @@ public class TakeTestModel : PageModel
         var activeAttestation = await GetActiveAttestationAsync(employee.Id);
         if (activeAttestation is null)
         {
-            AccessMessage = "Тест недоступен: у вас нет назначенной активной аттестации.";
+            AccessMessage = await GetRetakeLockMessageAsync(employee.Id)
+                ?? "Тест недоступен: у вас нет назначенной активной аттестации.";
             return Page();
         }
 
@@ -143,10 +145,49 @@ public class TakeTestModel : PageModel
     private async Task<Diploma1.Application.DTO.AttestationDto?> GetActiveAttestationAsync(Guid employeeId)
     {
         var attestations = (await _attestationService.GetAllAsync())
-            .Where(a => a.EmployeeId == employeeId && a.Status == AttestationStatus.InProgress)
+            .Where(a => a.EmployeeId == employeeId)
             .OrderBy(a => a.Date)
             .ToList();
 
-        return attestations.FirstOrDefault();
+        var inProgress = attestations
+            .Where(a => a.Status == AttestationStatus.InProgress)
+            .OrderBy(a => a.Date)
+            .FirstOrDefault();
+
+        if (inProgress is not null)
+            return inProgress;
+
+        var failedForUnlock = attestations
+            .Where(a => a.Status == AttestationStatus.Failed
+                && a.NextAttemptDate.HasValue
+                && a.NextAttemptDate.Value <= DateTime.UtcNow)
+            .OrderBy(a => a.NextAttemptDate)
+            .FirstOrDefault();
+
+        if (failedForUnlock is not null)
+        {
+            failedForUnlock.Status = AttestationStatus.InProgress;
+            failedForUnlock.NextAttemptDate = null;
+            await _attestationService.UpdateAsync(failedForUnlock);
+            return failedForUnlock;
+        }
+
+        return null;
+    }
+
+    private async Task<string?> GetRetakeLockMessageAsync(Guid employeeId)
+    {
+        var blockedRetake = (await _attestationService.GetAllAsync())
+            .Where(a => a.EmployeeId == employeeId
+                && a.Status == AttestationStatus.Failed
+                && a.NextAttemptDate.HasValue
+                && a.NextAttemptDate.Value > DateTime.UtcNow)
+            .OrderBy(a => a.NextAttemptDate)
+            .FirstOrDefault();
+
+        if (blockedRetake is null)
+            return null;
+
+        return $"Тест временно заблокирован после несдачи. Автоматическая разблокировка: {blockedRetake.NextAttemptDate!.Value.ToLocalTime():dd.MM.yyyy HH:mm}.";
     }
 }

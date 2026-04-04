@@ -65,6 +65,10 @@ namespace Diploma1.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("BriefingType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
@@ -213,6 +217,10 @@ namespace Diploma1.Infrastructure.Migrations
                     b.Property<DateTime>("CommissionDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CommissionType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Conclusion")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -348,6 +356,10 @@ namespace Diploma1.Infrastructure.Migrations
 
                     b.Property<DateTime>("InventoryDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("InventoryType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("bit");

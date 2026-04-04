@@ -41,6 +41,7 @@ public class BriefingsIndexModel : PagedPageModel
     public IReadOnlyList<BriefingItem> CompletedItems { get; set; } = Array.Empty<BriefingItem>();
     public List<DepartmentDto> Departments { get; set; } = new();
     public List<EmployeeDto> Engineers { get; set; } = new();
+    public List<string> BriefingTypes { get; } = new() { "Первичный", "Целевой", "Повторный", "Внеплановый", "Вводный" };
     public string CurrentUserEmail { get; set; } = string.Empty;
 
     [BindProperty(SupportsGet = true)]
@@ -52,12 +53,17 @@ public class BriefingsIndexModel : PagedPageModel
     [BindProperty(SupportsGet = true)]
     public string? ResponsibleFilter { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? BriefingTypeFilter { get; set; }
+
     private const int PageSize = 10;
 
     public class BriefingInput
     {
         [Required]
         public string Title { get; set; } = string.Empty;
+        [Required]
+        public string BriefingType { get; set; } = "Вводный";
         [Required]
         public string Department { get; set; } = string.Empty;
         public DateTime Date { get; set; }
@@ -77,7 +83,9 @@ public class BriefingsIndexModel : PagedPageModel
             && (string.IsNullOrWhiteSpace(DepartmentFilter)
                 || string.Equals(x.Department, DepartmentFilter, StringComparison.OrdinalIgnoreCase))
             && (string.IsNullOrWhiteSpace(ResponsibleFilter)
-                || x.Instructor.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase)))
+                || x.Instructor.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase))
+            && (string.IsNullOrWhiteSpace(BriefingTypeFilter)
+                || string.Equals(x.BriefingType, BriefingTypeFilter, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
         var planned = filtered.Where(x => !x.IsCompleted).ToList();
@@ -112,7 +120,7 @@ public class BriefingsIndexModel : PagedPageModel
             return Page();
         }
 
-        var result = await _useCase.AssignAsync(Input.Title, Input.Department, Input.Date, Input.InstructorId);
+        var result = await _useCase.AssignAsync(Input.Title, Input.BriefingType, Input.Department, Input.Date, Input.InstructorId);
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить инструктаж.");

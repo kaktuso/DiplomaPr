@@ -31,6 +31,7 @@ public class PpeInventoryIndexModel : PagedPageModel
     public IReadOnlyList<PpeInventoryItem> PlannedItems { get; set; } = Array.Empty<PpeInventoryItem>();
     public IReadOnlyList<PpeInventoryItem> CompletedItems { get; set; } = Array.Empty<PpeInventoryItem>();
     public List<Diploma1.Application.DTO.EmployeeDto> Responsibles { get; set; } = new();
+    public List<string> InventoryTypes { get; } = new() { "Обязательная", "Добровольная", "Повторная", "Плановая", "Внеплановая", "Событийная", "Полная", "Выборочная" };
 
     [BindProperty(SupportsGet = true)]
     public string? Search { get; set; }
@@ -38,10 +39,14 @@ public class PpeInventoryIndexModel : PagedPageModel
     [BindProperty(SupportsGet = true)]
     public string? ResponsibleFilter { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? InventoryTypeFilter { get; set; }
+
     private const int PageSize = 10;
 
     public class InputModel
     {
+        public string InventoryType { get; set; } = "Плановая";
         public string Department { get; set; } = string.Empty;
         public Guid ResponsibleId { get; set; }
         public DateTime InventoryDate { get; set; }
@@ -54,7 +59,9 @@ public class PpeInventoryIndexModel : PagedPageModel
                         || x.Department.Contains(Search, StringComparison.OrdinalIgnoreCase)
                         || x.ResponsibleName.Contains(Search, StringComparison.OrdinalIgnoreCase))
                        && (string.IsNullOrWhiteSpace(ResponsibleFilter)
-                           || x.ResponsibleName.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase)))
+                           || x.ResponsibleName.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase))
+                       && (string.IsNullOrWhiteSpace(InventoryTypeFilter)
+                           || string.Equals(x.InventoryType, InventoryTypeFilter, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
         var planned = all.Where(x => !x.IsCompleted).ToList();
@@ -74,6 +81,7 @@ public class PpeInventoryIndexModel : PagedPageModel
             return Forbid();
 
         var result = await _useCase.CreateAsync(
+            Input.InventoryType,
             Input.Department,
             Input.ResponsibleId,
             Input.InventoryDate);

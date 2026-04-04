@@ -22,6 +22,7 @@ public class MedicalCommissionStoreService : IMedicalCommissionStoreService
         .Select(x => new MedicalCommissionItem
         {
             Id = x.Id,
+            CommissionType = x.CommissionType,
             EmployeeId = x.EmployeeId,
             DoctorId = x.DoctorId,
             EmployeeName = x.EmployeeName,
@@ -46,6 +47,7 @@ public class MedicalCommissionStoreService : IMedicalCommissionStoreService
         .Select(x => new MedicalCommissionItem
         {
             Id = x.Id,
+            CommissionType = x.CommissionType,
             EmployeeId = x.EmployeeId,
             DoctorId = x.DoctorId,
             EmployeeName = x.EmployeeName,
@@ -82,6 +84,7 @@ public class MedicalCommissionStoreService : IMedicalCommissionStoreService
             _context.MedicalCommissions.Add(new Diploma1.Domain.Entities.MedicalCommission
             {
                 Id = item.Id,
+                CommissionType = item.CommissionType,
                 EmployeeId = employeeId,
                 EmployeeName = item.EmployeeName,
                 EmployeeEmail = item.EmployeeEmail,
@@ -104,6 +107,7 @@ public class MedicalCommissionStoreService : IMedicalCommissionStoreService
         }
 
         existing.EmployeeId = employeeId;
+        existing.CommissionType = item.CommissionType;
         existing.EmployeeName = item.EmployeeName;
         existing.EmployeeEmail = item.EmployeeEmail;
         existing.WorkplaceName = item.WorkplaceName;

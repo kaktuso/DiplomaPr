@@ -23,6 +23,7 @@ public class PpeInventoryStoreService : IPpeInventoryStoreService
         .Select(x => new PpeInventoryItem
         {
             Id = x.Id,
+            InventoryType = x.InventoryType,
             Department = x.Department,
             ResponsibleEmployeeId = x.ResponsibleEmployeeId,
             ResponsibleName = x.ResponsibleName,
@@ -62,6 +63,7 @@ public class PpeInventoryStoreService : IPpeInventoryStoreService
         _context.PpeInventories.Add(new Diploma1.Domain.Entities.PpeInventory
         {
             Id = item.Id,
+            InventoryType = item.InventoryType,
             Department = item.Department,
             ResponsibleEmployeeId = responsibleId,
             ResponsibleName = item.ResponsibleName,

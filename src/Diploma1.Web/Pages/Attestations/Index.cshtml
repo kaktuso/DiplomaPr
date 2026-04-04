@@ -81,6 +81,8 @@
             <th>Процент</th>
             <th>Статус</th>
             <th>Дата</th>
+            <th>Действительна до</th>
+            <th>Действия</th>
         </tr>
     </thead>
     <tbody>
@@ -92,14 +94,32 @@
                     <td>@r.EmployeeFullName</td>
                     <td>@r.Correct / @r.Total</td>
                     <td>@r.ScorePercent%</td>
-                    <td>@(r.Passed ? "Пройден" : "Не пройден")</td>
+                    <td>
+                        @if (r.Passed)
+                        {
+                            @(r.IsRetaken ? "Пройден (пересдан)" : "Пройден")
+                        }
+                        else
+                        {
+                            @:Не пройден
+                        }
+                    </td>
                     <td>@r.Date.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@(r.CurrentValidUntil.HasValue ? r.CurrentValidUntil.Value.ToString("dd.MM.yyyy") : "-")</td>
+                    <td>
+                        @if (!r.Passed)
+                        {
+                            <form method="post" asp-page-handler="AssignRetake" asp-route-employeeId="@r.EmployeeId" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-warning">Назначить пересдачу</button>
+                            </form>
+                        }
+                    </td>
                 </tr>
             }
         }
         else
         {
-            <tr><td colspan="5" class="text-muted">Результатов пока нет.</td></tr>
+            <tr><td colspan="7" class="text-muted">Результатов пока нет.</td></tr>
         }
     </tbody>
 </table>

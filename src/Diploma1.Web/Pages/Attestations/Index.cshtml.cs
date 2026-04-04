@@ -47,4 +47,19 @@ public class AttestationsIndexModel : PagedPageModel
 
         return RedirectToPage();
     }
+
+    public async Task<IActionResult> OnPostAssignRetakeAsync(Guid employeeId)
+    {
+        var result = await _useCase.AssignAsync(
+            new List<Guid> { employeeId },
+            new List<Guid>(),
+            null,
+            DateTime.Today,
+            false);
+
+        if (!result.IsSuccess)
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить пересдачу.");
+
+        return RedirectToPage();
+    }
 }

@@ -37,6 +37,7 @@ public class MedicalCommissionsIndexModel : PagedPageModel
 
     public IReadOnlyList<MedicalCommissionItem> ActiveItems { get; set; } = Array.Empty<MedicalCommissionItem>();
     public IReadOnlyList<MedicalCommissionItem> ConductedItems { get; set; } = Array.Empty<MedicalCommissionItem>();
+    public List<string> CommissionTypes { get; } = new() { "Предварительная", "Периодическая", "Внеочередная" };
     public List<Diploma1.Application.DTO.EmployeeDto> Employees { get; set; } = new();
     public List<Diploma1.Application.DTO.EmployeeDto> Doctors { get; set; } = new();
     public IReadOnlyList<CertificateItem> EmployeeCertificates { get; set; } = Array.Empty<CertificateItem>();
@@ -48,6 +49,9 @@ public class MedicalCommissionsIndexModel : PagedPageModel
     [BindProperty(SupportsGet = true)]
     public string? StatusFilter { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? CommissionTypeFilter { get; set; }
+
     private const int PageSize = 10;
 
     [BindProperty]
@@ -57,6 +61,7 @@ public class MedicalCommissionsIndexModel : PagedPageModel
     {
         public Guid EmployeeId { get; set; }
         public Guid DoctorId { get; set; }
+        public string CommissionType { get; set; } = "Периодическая";
         public DateTime CommissionDate { get; set; }
         public string Result { get; set; } = "Назначена";
     }
@@ -80,7 +85,9 @@ public class MedicalCommissionsIndexModel : PagedPageModel
                         || x.DoctorName.Contains(Search, StringComparison.OrdinalIgnoreCase)
                         || x.WorkplaceName.Contains(Search, StringComparison.OrdinalIgnoreCase))
                        && (string.IsNullOrWhiteSpace(StatusFilter)
-                           || string.Equals(x.Status, StatusFilter, StringComparison.OrdinalIgnoreCase)))
+                           || string.Equals(x.Status, StatusFilter, StringComparison.OrdinalIgnoreCase))
+                       && (string.IsNullOrWhiteSpace(CommissionTypeFilter)
+                           || string.Equals(x.CommissionType, CommissionTypeFilter, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
         var active = items.Where(x => !string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -134,7 +141,7 @@ public class MedicalCommissionsIndexModel : PagedPageModel
         if (!User.IsInRole("Doctor"))
             return Forbid();
 
-        var result = await _useCase.AssignAsync(Input.EmployeeId, Input.DoctorId, Input.CommissionDate, Input.Result);
+        var result = await _useCase.AssignAsync(Input.EmployeeId, Input.DoctorId, Input.CommissionType, Input.CommissionDate, Input.Result);
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить медкомиссию.");

@@ -136,6 +136,7 @@ IF OBJECT_ID(N'[dbo].[MedicalCommissions]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[MedicalCommissions](
         [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+        [CommissionType] nvarchar(128) NOT NULL,
         [EmployeeId] uniqueidentifier NOT NULL,
         [EmployeeName] nvarchar(256) NOT NULL,
         [EmployeeEmail] nvarchar(256) NOT NULL,
@@ -163,6 +164,7 @@ IF OBJECT_ID(N'[dbo].[PpeInventories]', N'U') IS NULL
 BEGIN
     CREATE TABLE [dbo].[PpeInventories](
         [Id] uniqueidentifier NOT NULL PRIMARY KEY,
+        [InventoryType] nvarchar(128) NOT NULL,
         [Department] nvarchar(256) NOT NULL,
         [ResponsibleEmployeeId] uniqueidentifier NOT NULL,
         [ResponsibleName] nvarchar(256) NOT NULL,
@@ -249,6 +251,8 @@ BEGIN
     );
 END
 
+IF COL_LENGTH('dbo.MedicalCommissions', 'CommissionType') IS NULL
+    ALTER TABLE [dbo].[MedicalCommissions] ADD [CommissionType] nvarchar(128) NOT NULL CONSTRAINT DF_MedicalCommissions_CommissionType DEFAULT N'Периодическая';
 IF COL_LENGTH('dbo.TestResults', 'UserName') IS NULL
     ALTER TABLE [dbo].[TestResults] ADD [UserName] nvarchar(256) NOT NULL CONSTRAINT DF_TestResults_UserName DEFAULT N'';
 
@@ -267,6 +271,8 @@ IF COL_LENGTH('dbo.PpeInventories', 'ResponsibleName') IS NULL
     ALTER TABLE [dbo].[PpeInventories] ADD [ResponsibleName] nvarchar(256) NOT NULL CONSTRAINT DF_PpeInventories_ResponsibleName DEFAULT N'';
 IF COL_LENGTH('dbo.PpeInventories', 'ResponsibleEmail') IS NULL
     ALTER TABLE [dbo].[PpeInventories] ADD [ResponsibleEmail] nvarchar(256) NOT NULL CONSTRAINT DF_PpeInventories_ResponsibleEmail DEFAULT N'';
+IF COL_LENGTH('dbo.PpeInventories', 'InventoryType') IS NULL
+    ALTER TABLE [dbo].[PpeInventories] ADD [InventoryType] nvarchar(128) NOT NULL CONSTRAINT DF_PpeInventories_InventoryType DEFAULT N'Плановая';
 IF COL_LENGTH('dbo.PpeInventories', 'ChecklistJson') IS NULL
     ALTER TABLE [dbo].[PpeInventories] ADD [ChecklistJson] nvarchar(max) NOT NULL CONSTRAINT DF_PpeInventories_ChecklistJson DEFAULT N'[]';
 IF COL_LENGTH('dbo.PpeInventories', 'ConfirmationsJson') IS NULL
@@ -288,6 +294,7 @@ BEGIN
     CREATE TABLE [dbo].[Briefings](
         [Id] uniqueidentifier NOT NULL PRIMARY KEY,
         [Title] nvarchar(512) NOT NULL,
+        [BriefingType] nvarchar(128) NOT NULL,
         [Department] nvarchar(256) NOT NULL,
         [Date] datetime2 NOT NULL,
         [Instructor] nvarchar(256) NOT NULL,
@@ -300,6 +307,8 @@ BEGIN
     );
 END
 
+IF COL_LENGTH('dbo.Briefings', 'BriefingType') IS NULL
+    ALTER TABLE [dbo].[Briefings] ADD [BriefingType] nvarchar(128) NOT NULL CONSTRAINT DF_Briefings_BriefingType DEFAULT N'Вводный';
 IF COL_LENGTH('dbo.Briefings', 'ChecklistJson') IS NULL
     ALTER TABLE [dbo].[Briefings] ADD [ChecklistJson] nvarchar(max) NOT NULL CONSTRAINT DF_Briefings_ChecklistJson DEFAULT N'[]';
 IF COL_LENGTH('dbo.Briefings', 'ConfirmationsJson') IS NULL

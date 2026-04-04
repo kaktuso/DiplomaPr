@@ -29,6 +29,15 @@
         <div class="col-md-3">
             <input type="text" name="ResponsibleFilter" value="@Model.ResponsibleFilter" class="form-control" placeholder="Ответственный" />
         </div>
+        <div class="col-md-2">
+            <select name="BriefingTypeFilter" class="form-control">
+                <option value="">Все типы</option>
+                @foreach (var type in Model.BriefingTypes)
+                {
+                    <option value="@type" selected="@(Model.BriefingTypeFilter == type)">@type</option>
+                }
+            </select>
+        </div>
         <div class="col-md-1">
             <button class="btn btn-outline-primary w-100" type="submit">OK</button>
         </div>
@@ -64,6 +73,15 @@
         <h5>Назначить инструктаж</h5>
         <div class="mb-2"><label class="form-label">Тема</label><input asp-for="Input.Title" class="form-control" /></div>
         <div class="mb-2">
+            <label class="form-label">Тип инструктажа</label>
+            <select asp-for="Input.BriefingType" class="form-control">
+                @foreach (var type in Model.BriefingTypes)
+                {
+                    <option value="@type">@type</option>
+                }
+            </select>
+        </div>
+        <div class="mb-2">
             <label class="form-label">Отдел</label>
             <select asp-for="Input.Department" class="form-control">
                 @foreach (var dep in Model.Departments)
@@ -91,7 +109,7 @@
 </div>
 <div class="soft-divider"></div>
 <table class="table table-striped align-middle">
-    <thead><tr><th>Тема</th><th>Отдел</th><th>Дата</th><th>Ответственный</th><th>Действия</th></tr></thead>
+    <thead><tr><th>Тема</th><th>Тип</th><th>Отдел</th><th>Дата</th><th>Ответственный</th><th>Действия</th></tr></thead>
     <tbody>
     @if (Model.PlannedItems.Any())
     {
@@ -99,6 +117,7 @@
         {
             <tr class="row-anim">
                 <td>@b.Title</td>
+                <td>@b.BriefingType</td>
                 <td>@b.Department</td>
                 <td>@b.Date.ToString("dd.MM.yyyy")</td>
                 <td>@b.Instructor</td>
@@ -122,7 +141,7 @@
     }
     else
     {
-        <tr><td colspan="5" class="text-muted">Запланированных инструктажей нет.</td></tr>
+        <tr><td colspan="6" class="text-muted">Запланированных инструктажей нет.</td></tr>
     }
     </tbody>
 </table>
@@ -131,12 +150,12 @@
     <h4>Проведенные инструктажи</h4>
 </div>
 <div class="mb-2">
-    <a href="/Briefings/Index?handler=ExportCompleted&Search=@Model.Search&DepartmentFilter=@Model.DepartmentFilter&ResponsibleFilter=@Model.ResponsibleFilter"
+    <a href="/Briefings/Index?handler=ExportCompleted&Search=@Model.Search&DepartmentFilter=@Model.DepartmentFilter&ResponsibleFilter=@Model.ResponsibleFilter&BriefingTypeFilter=@Model.BriefingTypeFilter"
        class="btn btn-outline-success btn-sm">Экспорт проведённых в Excel</a>
 </div>
 <div class="soft-divider"></div>
 <table class="table table-bordered align-middle">
-    <thead><tr><th>Тема</th><th>Отдел</th><th>Дата</th><th>Ответственный</th><th>Завершен</th><th>Действия</th></tr></thead>
+    <thead><tr><th>Тема</th><th>Тип</th><th>Отдел</th><th>Дата</th><th>Ответственный</th><th>Завершен</th><th>Действия</th></tr></thead>
     <tbody>
     @if (Model.CompletedItems.Any())
     {
@@ -144,6 +163,7 @@
         {
             <tr class="row-anim">
                 <td>@b.Title</td>
+                <td>@b.BriefingType</td>
                 <td>@b.Department</td>
                 <td>@b.Date.ToString("dd.MM.yyyy")</td>
                 <td>@b.Instructor</td>
@@ -160,12 +180,12 @@
     }
     else
     {
-        <tr><td colspan="6" class="text-muted">Проведенных инструктажей пока нет.</td></tr>
+        <tr><td colspan="7" class="text-muted">Проведенных инструктажей пока нет.</td></tr>
     }
     </tbody>
 </table>
 
 @{
-    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&DepartmentFilter={Uri.EscapeDataString(Model.DepartmentFilter ?? string.Empty)}&ResponsibleFilter={Uri.EscapeDataString(Model.ResponsibleFilter ?? string.Empty)}";
+    ViewData["PagerBaseUrl"] = $"?Search={Uri.EscapeDataString(Model.Search ?? string.Empty)}&DepartmentFilter={Uri.EscapeDataString(Model.DepartmentFilter ?? string.Empty)}&ResponsibleFilter={Uri.EscapeDataString(Model.ResponsibleFilter ?? string.Empty)}&BriefingTypeFilter={Uri.EscapeDataString(Model.BriefingTypeFilter ?? string.Empty)}";
 }
 <partial name="Shared/_Pager" model="new Diploma1.Web.Models.PagingInfo { PageNumber = Model.PageNumber, TotalPages = Model.TotalPages }" />

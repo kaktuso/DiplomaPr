@@ -31,6 +31,16 @@ public class EditDepartmentModel : PageModel
         if (!User.IsInRole("Administrator"))
             return Forbid();
 
+        if (string.IsNullOrWhiteSpace(Input.Name))
+            ModelState.AddModelError("Input.Name", "Введите название отдела.");
+
+        var all = (await _departmentService.GetAllAsync()).ToList();
+        if (all.Any(x => x.Id != Input.Id && string.Equals(x.Name, Input.Name, StringComparison.OrdinalIgnoreCase)))
+            ModelState.AddModelError("Input.Name", "Отдел с таким названием уже существует.");
+
+        if (!ModelState.IsValid)
+            return Page();
+
         await _departmentService.UpdateAsync(Input);
         return RedirectToPage("/Departments/Index");
     }

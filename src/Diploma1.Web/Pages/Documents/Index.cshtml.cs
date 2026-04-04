@@ -3,7 +3,7 @@ using Diploma1.Application.StoreModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-public class DocumentsIndexModel : PageModel
+public class DocumentsIndexModel : PagedPageModel
 {
     private readonly IDocumentStoreService _store;
     private readonly IDocumentUseCaseService _useCase;
@@ -20,11 +20,22 @@ public class DocumentsIndexModel : PageModel
     [BindProperty]
     public IFormFile? Upload { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    private const int PageSize = 10;
+
     public IReadOnlyList<RegulatoryDocumentItem> Items { get; set; } = Array.Empty<RegulatoryDocumentItem>();
 
     public void OnGet()
     {
-        Items = _store.GetAll();
+        var all = _store.GetAll()
+            .Where(x => string.IsNullOrWhiteSpace(Search)
+                        || x.Title.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.FileName.Contains(Search, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Items = ApplyPaging(all, PageSize);
     }
 
     public async Task<IActionResult> OnPostAsync()
@@ -35,7 +46,22 @@ public class DocumentsIndexModel : PageModel
         if (Upload is null || Upload.Length == 0)
         {
             ModelState.AddModelError(string.Empty, "Выберите PDF-файл для загрузки.");
-            Items = _store.GetAll();
+            OnGet();
+            return Page();
+        }
+
+        if (string.IsNullOrWhiteSpace(Title))
+        {
+            ModelState.AddModelError(nameof(Title), "Введите название документа.");
+            OnGet();
+            return Page();
+        }
+
+        var all = _store.GetAll();
+        if (all.Any(x => string.Equals(x.Title, Title, StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError(nameof(Title), "Документ с таким названием уже существует.");
+            OnGet();
             return Page();
         }
 
@@ -46,7 +72,7 @@ public class DocumentsIndexModel : PageModel
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось загрузить документ.");
-            Items = _store.GetAll();
+            OnGet();
             return Page();
         }
 
@@ -69,7 +95,7 @@ public class DocumentsIndexModel : PageModel
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось удалить документ.");
-            Items = _store.GetAll();
+            OnGet();
             return Page();
         }
 

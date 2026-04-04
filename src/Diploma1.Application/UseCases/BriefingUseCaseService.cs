@@ -24,7 +24,7 @@ public class BriefingUseCaseService : IBriefingUseCaseService
         _notification = notification;
     }
 
-    public async Task<UseCaseResult> AssignAsync(string title, string department, DateTime date, Guid instructorId)
+    public async Task<UseCaseResult> AssignAsync(string title, string briefingType, string department, DateTime date, Guid instructorId)
     {
         var allEmployees = (await _employeeService.GetAllAsync()).ToList();
         var instructor = allEmployees.FirstOrDefault(x => x.Id == instructorId);
@@ -37,6 +37,7 @@ public class BriefingUseCaseService : IBriefingUseCaseService
         _store.Add(new BriefingItem
         {
             Title = title,
+            BriefingType = briefingType,
             Department = department,
             Date = date,
             Instructor = instructorName,
@@ -56,13 +57,13 @@ public class BriefingUseCaseService : IBriefingUseCaseService
         foreach (var email in targets)
         {
             await _notification.SendAsync(email, "Назначен инструктаж",
-                $"Назначен инструктаж '{title}' на {date:dd.MM.yyyy}. Ответственный: {instructorName}.");
+                $"Назначен инструктаж '{title}' ({briefingType}) на {date:dd.MM.yyyy}. Ответственный: {instructorName}.");
         }
 
         if (!string.IsNullOrWhiteSpace(instructorEmail))
         {
             await _notification.SendAsync(instructorEmail, "Вы назначены ответственным за инструктаж",
-                $"Вы назначены ответственным за инструктаж '{title}' на {date:dd.MM.yyyy}.");
+                $"Вы назначены ответственным за инструктаж '{title}' ({briefingType}) на {date:dd.MM.yyyy}.");
         }
 
         return UseCaseResult.Success();

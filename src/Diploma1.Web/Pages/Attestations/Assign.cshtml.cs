@@ -9,15 +9,18 @@ public class AssignAttestationModel : PageModel
 {
     private readonly IEmployeeService _employeeService;
     private readonly IDepartmentService _departmentService;
+    private readonly IAttestationService _attestationService;
     private readonly IAttestationUseCaseService _useCase;
 
     public AssignAttestationModel(
         IEmployeeService employeeService,
         IDepartmentService departmentService,
+        IAttestationService attestationService,
         IAttestationUseCaseService useCase)
     {
         _employeeService = employeeService;
         _departmentService = departmentService;
+        _attestationService = attestationService;
         _useCase = useCase;
     }
 
@@ -27,6 +30,7 @@ public class AssignAttestationModel : PageModel
     public List<EmployeeDto> Employees { get; set; } = new();
     public List<EmployeeDto> Engineers { get; set; } = new();
     public List<DepartmentDto> Departments { get; set; } = new();
+    public Dictionary<Guid, DateTime> EmployeeValidUntilDates { get; set; } = new();
 
     public class InputModel
     {
@@ -44,6 +48,15 @@ public class AssignAttestationModel : PageModel
         Employees = all;
         Engineers = all.Where(x => x.Role == Role.SafetyEngineer || x.Role == Role.Administrator).ToList();
         Departments = (await _departmentService.GetAllAsync()).ToList();
+
+        EmployeeValidUntilDates = (await _attestationService.GetAllAsync())
+            .Where(a => a.Status == AttestationStatus.Passed)
+            .GroupBy(a => a.EmployeeId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(a => a.Date)
+                    .Select(a => a.Date.AddYears(1))
+                    .First());
     }
 
     public async Task<IActionResult> OnPostAsync()

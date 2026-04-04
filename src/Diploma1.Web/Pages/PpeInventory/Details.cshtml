@@ -32,11 +32,13 @@ else
         <div class="row g-2 mb-3">
             <div class="col-md-4">
                 <label>Всего СИЗ</label>
-                <input asp-for="TotalItems" type="number" class="form-control" />
+                <input asp-for="TotalItems" type="number" min="0" class="form-control" />
+                <span asp-validation-for="TotalItems" class="text-danger"></span>
             </div>
             <div class="col-md-4">
                 <label>Негодных СИЗ</label>
-                <input asp-for="DefectiveItems" type="number" class="form-control" />
+                <input asp-for="DefectiveItems" type="number" min="0" class="form-control" />
+                <span asp-validation-for="DefectiveItems" class="text-danger"></span>
             </div>
             <div class="col-md-12">
                 <label>Заключение</label>

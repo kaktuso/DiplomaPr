@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Diploma1.Application.Interfaces;
 
-public class AttestationsIndexModel : PageModel
+public class AttestationsIndexModel : PagedPageModel
 {
     private readonly IAttestationQueryUseCaseService _queryUseCase;
     private readonly IAttestationUseCaseService _useCase;
@@ -20,10 +20,22 @@ public class AttestationsIndexModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? StatusFilter { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    private const int PageSize = 10;
+
     public async Task OnGetAsync()
     {
         var effectiveFilter = string.IsNullOrWhiteSpace(StatusFilter) ? "InProgress" : StatusFilter;
-        Attestations = (await _queryUseCase.GetAttestationsAsync(effectiveFilter)).ToList();
+        var att = (await _queryUseCase.GetAttestationsAsync(effectiveFilter))
+            .Where(x => string.IsNullOrWhiteSpace(Search)
+                        || x.EmployeeFullName.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.ResponsibleEngineerFullName.Contains(Search, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Attestations = ApplyPaging(att, PageSize);
+
         LatestResults = (await _queryUseCase.GetLatestResultsAsync()).ToList();
     }
 
@@ -32,6 +44,21 @@ public class AttestationsIndexModel : PageModel
         var result = await _useCase.CancelAsync(id);
         if (!result.IsSuccess)
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось отменить аттестацию.");
+
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostAssignRetakeAsync(Guid employeeId)
+    {
+        var result = await _useCase.AssignAsync(
+            new List<Guid> { employeeId },
+            new List<Guid>(),
+            null,
+            DateTime.Today,
+            false);
+
+        if (!result.IsSuccess)
+            ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить пересдачу.");
 
         return RedirectToPage();
     }

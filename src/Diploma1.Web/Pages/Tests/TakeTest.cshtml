@@ -25,7 +25,7 @@ else if (Model.Result != null)
         }
         else
         {
-            <p class="text-danger">Тест не сдан. Пересдача доступна через 15 дней.</p>
+            <p class="text-danger">Тест не сдан. Пересдача будет автоматически разблокирована через 24 часа, если её не назначат вручную.</p>
         }
     </div>
     @if (!string.IsNullOrWhiteSpace(Model.InfoMessage))

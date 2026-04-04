@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.ComponentModel.DataAnnotations;
 
-public class BriefingsIndexModel : PageModel
+public class BriefingsIndexModel : PagedPageModel
 {
     private readonly IBriefingStoreService _store;
     private readonly IDepartmentService _departmentService;
@@ -41,6 +41,7 @@ public class BriefingsIndexModel : PageModel
     public IReadOnlyList<BriefingItem> CompletedItems { get; set; } = Array.Empty<BriefingItem>();
     public List<DepartmentDto> Departments { get; set; } = new();
     public List<EmployeeDto> Engineers { get; set; } = new();
+    public List<string> BriefingTypes { get; } = new() { "Первичный", "Целевой", "Повторный", "Внеплановый", "Вводный" };
     public string CurrentUserEmail { get; set; } = string.Empty;
 
     [BindProperty(SupportsGet = true)]
@@ -53,12 +54,16 @@ public class BriefingsIndexModel : PageModel
     public string? ResponsibleFilter { get; set; }
 
     [BindProperty(SupportsGet = true)]
-    public bool OnlyRisk { get; set; }
+    public string? BriefingTypeFilter { get; set; }
+
+    private const int PageSize = 10;
 
     public class BriefingInput
     {
         [Required]
         public string Title { get; set; } = string.Empty;
+        [Required]
+        public string BriefingType { get; set; } = "Вводный";
         [Required]
         public string Department { get; set; } = string.Empty;
         public DateTime Date { get; set; }
@@ -79,11 +84,16 @@ public class BriefingsIndexModel : PageModel
                 || string.Equals(x.Department, DepartmentFilter, StringComparison.OrdinalIgnoreCase))
             && (string.IsNullOrWhiteSpace(ResponsibleFilter)
                 || x.Instructor.Contains(ResponsibleFilter, StringComparison.OrdinalIgnoreCase))
-            && (!OnlyRisk || IsRiskBriefing(x)))
+            && (string.IsNullOrWhiteSpace(BriefingTypeFilter)
+                || string.Equals(x.BriefingType, BriefingTypeFilter, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
-        PlannedItems = filtered.Where(x => !x.IsCompleted).ToList();
-        CompletedItems = filtered.Where(x => x.IsCompleted).ToList();
+        var planned = filtered.Where(x => !x.IsCompleted).ToList();
+        var completed = filtered.Where(x => x.IsCompleted).ToList();
+
+        var paged = ApplyPaging(filtered, PageSize).Select(x => x.Id).ToHashSet();
+        PlannedItems = planned.Where(x => paged.Contains(x.Id)).ToList();
+        CompletedItems = completed.Where(x => paged.Contains(x.Id)).ToList();
         Departments = (await _departmentService.GetAllAsync()).ToList();
         Engineers = (await _employeeService.GetAllAsync())
             .Where(x => x.Role == Role.SafetyEngineer || x.Role == Role.Administrator)
@@ -110,7 +120,7 @@ public class BriefingsIndexModel : PageModel
             return Page();
         }
 
-        var result = await _useCase.AssignAsync(Input.Title, Input.Department, Input.Date, Input.InstructorId);
+        var result = await _useCase.AssignAsync(Input.Title, Input.BriefingType, Input.Department, Input.Date, Input.InstructorId);
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить инструктаж.");

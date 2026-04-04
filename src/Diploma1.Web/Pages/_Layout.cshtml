@@ -139,6 +139,59 @@
 
             connection.start().catch(function () { });
         })();
+
+        (function () {
+            function sanitizeNumberInput(input) {
+                const allowDecimal = input.step && input.step !== '1';
+                let value = input.value || '';
+
+                value = value.replace(/[^\d.,-]/g, '');
+                value = value.replace(/,/g, '.');
+                value = value.replace(/-/g, '');
+
+                if (!allowDecimal) {
+                    value = value.replace(/\./g, '');
+                } else {
+                    const firstDot = value.indexOf('.');
+                    if (firstDot >= 0) {
+                        value = value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, '');
+                    }
+                }
+
+                input.value = value;
+            }
+
+            document.addEventListener('input', function (e) {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (target.type !== 'number') return;
+                sanitizeNumberInput(target);
+            });
+
+            document.addEventListener('blur', function (e) {
+                const target = e.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (target.type !== 'number') return;
+
+                sanitizeNumberInput(target);
+
+                if (target.value === '') return;
+                const parsed = Number(target.value);
+                if (Number.isNaN(parsed)) {
+                    target.value = '';
+                    return;
+                }
+
+                const minAttr = target.getAttribute('min');
+                if (minAttr !== null) {
+                    const min = Number(minAttr);
+                    if (!Number.isNaN(min) && parsed < min) {
+                        target.value = String(min);
+                        return;
+                    }
+                }
+            }, true);
+        })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

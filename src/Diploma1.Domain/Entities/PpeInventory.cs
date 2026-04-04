@@ -3,6 +3,7 @@ namespace Diploma1.Domain.Entities;
 public class PpeInventory
 {
     public Guid Id { get; set; }
+    public string InventoryType { get; set; } = "Плановая";
     public string Department { get; set; } = string.Empty;
     public Guid ResponsibleEmployeeId { get; set; }
     public Employee? ResponsibleEmployee { get; set; }

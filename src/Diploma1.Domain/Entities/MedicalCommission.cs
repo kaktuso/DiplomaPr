@@ -3,6 +3,7 @@ namespace Diploma1.Domain.Entities;
 public class MedicalCommission
 {
     public Guid Id { get; set; }
+    public string CommissionType { get; set; } = "Периодическая";
     public Guid EmployeeId { get; set; }
     public Employee? Employee { get; set; }
     public string EmployeeName { get; set; } = string.Empty;

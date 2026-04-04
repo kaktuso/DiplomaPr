@@ -101,6 +101,7 @@ builder.Services.AddScoped<IMedicalCommissionStoreService, MedicalCommissionStor
 builder.Services.AddScoped<IPpeInventoryStoreService, PpeInventoryStoreService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<INotificationGateway, NotificationService>();
+builder.Services.AddSingleton<IAccidentCounterService, AccidentCounterService>();
 builder.Services.AddScoped<NotificationSchedulerJob>();
 builder.Services.AddScoped<DashboardMetricsService>();
 builder.Services.AddScoped<AutomaticReportsJob>();

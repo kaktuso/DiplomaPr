@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-public class MedicalCommissionsIndexModel : PageModel
+public class MedicalCommissionsIndexModel : PagedPageModel
 {
     private readonly IMedicalCommissionStoreService _store;
     private readonly IEmployeeService _employeeService;
@@ -37,10 +37,22 @@ public class MedicalCommissionsIndexModel : PageModel
 
     public IReadOnlyList<MedicalCommissionItem> ActiveItems { get; set; } = Array.Empty<MedicalCommissionItem>();
     public IReadOnlyList<MedicalCommissionItem> ConductedItems { get; set; } = Array.Empty<MedicalCommissionItem>();
+    public List<string> CommissionTypes { get; } = new() { "Предварительная", "Периодическая", "Внеочередная" };
     public List<Diploma1.Application.DTO.EmployeeDto> Employees { get; set; } = new();
     public List<Diploma1.Application.DTO.EmployeeDto> Doctors { get; set; } = new();
     public IReadOnlyList<CertificateItem> EmployeeCertificates { get; set; } = Array.Empty<CertificateItem>();
     public Guid? SelectedCommissionId { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? StatusFilter { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? CommissionTypeFilter { get; set; }
+
+    private const int PageSize = 10;
 
     [BindProperty]
     public ConductInputModel ConductInput { get; set; } = new() { ConductedAt = DateTime.Today };
@@ -49,6 +61,7 @@ public class MedicalCommissionsIndexModel : PageModel
     {
         public Guid EmployeeId { get; set; }
         public Guid DoctorId { get; set; }
+        public string CommissionType { get; set; } = "Периодическая";
         public DateTime CommissionDate { get; set; }
         public string Result { get; set; } = "Назначена";
     }
@@ -66,9 +79,23 @@ public class MedicalCommissionsIndexModel : PageModel
         var all = (await _employeeService.GetAllAsync()).ToList();
         Employees = all;
         Doctors = all.Where(x => x.Role == Role.Doctor).ToList();
-        var items = _store.GetAll();
-        ActiveItems = items.Where(x => !string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
-        ConductedItems = items.Where(x => string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+        var items = _store.GetAll()
+            .Where(x => (string.IsNullOrWhiteSpace(Search)
+                        || x.EmployeeName.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.DoctorName.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.WorkplaceName.Contains(Search, StringComparison.OrdinalIgnoreCase))
+                       && (string.IsNullOrWhiteSpace(StatusFilter)
+                           || string.Equals(x.Status, StatusFilter, StringComparison.OrdinalIgnoreCase))
+                       && (string.IsNullOrWhiteSpace(CommissionTypeFilter)
+                           || string.Equals(x.CommissionType, CommissionTypeFilter, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var active = items.Where(x => !string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+        var conducted = items.Where(x => string.Equals(x.Status, "Проведена", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var paged = ApplyPaging(items, PageSize).Select(x => x.Id).ToHashSet();
+        ActiveItems = active.Where(x => paged.Contains(x.Id)).ToList();
+        ConductedItems = conducted.Where(x => paged.Contains(x.Id)).ToList();
     }
 
     public async Task<IActionResult> OnGetCertificatesAsync(Guid commissionId)
@@ -114,7 +141,7 @@ public class MedicalCommissionsIndexModel : PageModel
         if (!User.IsInRole("Doctor"))
             return Forbid();
 
-        var result = await _useCase.AssignAsync(Input.EmployeeId, Input.DoctorId, Input.CommissionDate, Input.Result);
+        var result = await _useCase.AssignAsync(Input.EmployeeId, Input.DoctorId, Input.CommissionType, Input.CommissionDate, Input.Result);
         if (!result.IsSuccess)
         {
             ModelState.AddModelError(string.Empty, result.Error ?? "Не удалось назначить медкомиссию.");

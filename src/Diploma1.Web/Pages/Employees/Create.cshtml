@@ -7,25 +7,30 @@
 }
 <h2>Добавить сотрудника</h2>
 <form method="post">
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
     <div class="form-group">
         <label>Имя</label>
-        <input asp-for="Input.FirstName" class="form-control" />
+        <input asp-for="Input.FirstName" class="form-control no-digits" />
+        <span asp-validation-for="Input.FirstName" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Фамилия</label>
-        <input asp-for="Input.LastName" class="form-control" />
+        <input asp-for="Input.LastName" class="form-control no-digits" />
+        <span asp-validation-for="Input.LastName" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Отчество</label>
-        <input asp-for="Input.MiddleName" class="form-control" />
+        <input asp-for="Input.MiddleName" class="form-control no-digits" />
     </div>
     <div class="form-group">
         <label>Email</label>
         <input asp-for="Input.Email" class="form-control" />
+        <span asp-validation-for="Input.Email" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Логин для входа</label>
         <input asp-for="Input.Login" class="form-control" />
+        <span asp-validation-for="Input.Login" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Пароль для входа</label>
@@ -34,6 +39,7 @@
     <div class="form-group">
         <label>Должность</label>
         <input asp-for="Input.Position" class="form-control" />
+        <span asp-validation-for="Input.Position" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Отдел</label>
@@ -44,6 +50,7 @@
                 <option value="@dep.Id">@dep.Name</option>
             }
         </select>
+        <span asp-validation-for="Input.DepartmentId" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Рабочее место</label>
@@ -51,9 +58,10 @@
             <option value="">Выберите рабочее место</option>
             @foreach (var wp in Model.Workplaces)
             {
-                <option value="@wp.Id">@wp.Name</option>
+                <option value="@wp.Id" data-department-id="@wp.DepartmentId">@wp.Name</option>
             }
         </select>
+        <span asp-validation-for="Input.WorkplaceId" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Роль</label>
@@ -67,3 +75,39 @@
     <button type="submit" class="btn btn-primary">Сохранить</button>
     <a href="/Employees" class="btn btn-secondary">Отмена</a>
 </form>
+
+<script>
+    (function () {
+        const department = document.getElementById('Input_DepartmentId');
+        const workplace = document.getElementById('Input_WorkplaceId');
+
+        function filterWorkplaces() {
+            if (!department || !workplace) return;
+            const depId = department.value;
+            Array.from(workplace.options).forEach(function (o, idx) {
+                if (idx === 0) {
+                    o.hidden = false;
+                    return;
+                }
+                const optionDep = o.getAttribute('data-department-id');
+                o.hidden = !!depId && optionDep !== depId;
+            });
+
+            const selected = workplace.options[workplace.selectedIndex];
+            if (selected && selected.hidden) {
+                workplace.selectedIndex = 0;
+            }
+        }
+
+        document.querySelectorAll('.no-digits').forEach(function (el) {
+            el.addEventListener('input', function () {
+                this.value = this.value.replace(/\d+/g, '');
+            });
+        });
+
+        if (department) {
+            department.addEventListener('change', filterWorkplaces);
+            filterWorkplaces();
+        }
+    })();
+</script>

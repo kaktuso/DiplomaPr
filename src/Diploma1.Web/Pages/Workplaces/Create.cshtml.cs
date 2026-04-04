@@ -37,6 +37,23 @@ public class CreateWorkplaceModel : PageModel
         if (!User.IsInRole("Administrator"))
             return Forbid();
 
+        var departments = (await _departmentService.GetAllAsync()).ToList();
+        if (departments.All(x => x.Id != Input.DepartmentId))
+            ModelState.AddModelError("Input.DepartmentId", "Отдел не найден.");
+
+        var workplaces = (await _workplaceService.GetAllAsync()).ToList();
+        if (workplaces.Any(x => x.DepartmentId == Input.DepartmentId && string.Equals(x.Name, Input.Name, StringComparison.OrdinalIgnoreCase)))
+            ModelState.AddModelError("Input.Name", "Рабочее место с таким названием уже есть в выбранном отделе.");
+
+        if (!ModelState.IsValid)
+        {
+            Departments = departments;
+            WorkplaceTypes = Enum.GetValues<WorkplaceType>()
+                .Select(x => new SelectListItem(x.ToString(), x.ToString()))
+                .ToList();
+            return Page();
+        }
+
         await _workplaceService.CreateAsync(Input);
         return RedirectToPage("/Workplaces/Index");
     }

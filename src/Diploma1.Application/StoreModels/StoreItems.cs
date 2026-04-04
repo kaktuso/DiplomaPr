@@ -4,6 +4,7 @@ public class BriefingItem
 {
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
+    public string BriefingType { get; set; } = "Вводный";
     public string Department { get; set; } = string.Empty;
     public DateTime Date { get; set; }
     public string Instructor { get; set; } = string.Empty;
@@ -68,6 +69,7 @@ public class TestResultItem
 public class MedicalCommissionItem
 {
     public Guid Id { get; set; }
+    public string CommissionType { get; set; } = "Периодическая";
     public Guid EmployeeId { get; set; }
     public Guid DoctorId { get; set; }
     public string EmployeeName { get; set; } = string.Empty;
@@ -88,6 +90,7 @@ public class MedicalCommissionItem
 public class PpeInventoryItem
 {
     public Guid Id { get; set; }
+    public string InventoryType { get; set; } = "Плановая";
     public string Department { get; set; } = string.Empty;
     public Guid ResponsibleEmployeeId { get; set; }
     public string ResponsibleName { get; set; } = string.Empty;

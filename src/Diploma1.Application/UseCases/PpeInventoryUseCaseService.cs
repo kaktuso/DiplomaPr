@@ -21,7 +21,7 @@ public class PpeInventoryUseCaseService : IPpeInventoryUseCaseService
         _notification = notification;
     }
 
-    public async Task<UseCaseResult> CreateAsync(string department, Guid responsibleId, DateTime inventoryDate)
+    public async Task<UseCaseResult> CreateAsync(string inventoryType, string department, Guid responsibleId, DateTime inventoryDate)
     {
         var responsible = (await _employeeService.GetAllAsync())
             .FirstOrDefault(x => x.Id == responsibleId && x.Role is Role.SafetyEngineer or Role.Administrator);
@@ -31,6 +31,7 @@ public class PpeInventoryUseCaseService : IPpeInventoryUseCaseService
 
         _store.Add(new PpeInventoryItem
         {
+            InventoryType = inventoryType,
             Department = department,
             ResponsibleEmployeeId = responsible.Id,
             ResponsibleName = $"{responsible.FirstName} {responsible.LastName}",
@@ -43,7 +44,7 @@ public class PpeInventoryUseCaseService : IPpeInventoryUseCaseService
 
         await _notification.SendAsync(responsible.Email,
             "Назначены ответственным за инвентаризацию СИЗ",
-            $"Вы назначены ответственным за инвентаризацию СИЗ ({department}) на {inventoryDate:dd.MM.yyyy}.");
+            $"Вы назначены ответственным за инвентаризацию СИЗ ({inventoryType}, {department}) на {inventoryDate:dd.MM.yyyy}.");
 
         return UseCaseResult.Success();
     }

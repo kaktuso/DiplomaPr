@@ -41,7 +41,7 @@ public class TestAttestationUseCaseService : ITestAttestationUseCaseService
             else
             {
                 attestation.Status = AttestationStatus.Failed;
-                attestation.NextAttemptDate = DateTime.Today.AddDays(1);
+                attestation.NextAttemptDate = DateTime.UtcNow.AddHours(24);
             }
 
             await _attestationService.UpdateAsync(attestation);

@@ -8,10 +8,12 @@
 
 <h2>Добавить рабочее место</h2>
 <form method="post">
-    <div class="form-group"><label>Название</label><input asp-for="Input.Name" class="form-control" /></div>
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
+    <div class="form-group"><label>Название</label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger"></span></div>
     <div class="form-group">
         <label>Тип</label>
         <select asp-for="Input.Type" class="form-control" asp-items="Model.WorkplaceTypes"></select>
+        <span asp-validation-for="Input.Type" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label>Отдел</label>
@@ -21,6 +23,7 @@
                 <option value="@dep.Id">@dep.Name</option>
             }
         </select>
+        <span asp-validation-for="Input.DepartmentId" class="text-danger"></span>
     </div>
     <button type="submit" class="btn btn-primary mt-3">Сохранить</button>
     <a href="/Workplaces" class="btn btn-secondary mt-3">Отмена</a>

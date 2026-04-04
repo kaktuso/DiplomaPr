@@ -30,7 +30,7 @@ public class MedicalCommissionUseCaseService : IMedicalCommissionUseCaseService
         _notification = notification;
     }
 
-    public async Task<UseCaseResult> AssignAsync(Guid employeeId, Guid doctorId, DateTime commissionDate, string result)
+    public async Task<UseCaseResult> AssignAsync(Guid employeeId, Guid doctorId, string commissionType, DateTime commissionDate, string result)
     {
         var allEmployees = (await _employeeService.GetAllAsync()).ToList();
         var allWorkplaces = (await _workplaceService.GetAllAsync()).ToDictionary(x => x.Id, x => x.Name);
@@ -46,6 +46,7 @@ public class MedicalCommissionUseCaseService : IMedicalCommissionUseCaseService
 
         _store.AddOrUpdate(new MedicalCommissionItem
         {
+            CommissionType = commissionType,
             EmployeeId = employee.Id,
             DoctorId = doctor.Id,
             EmployeeName = $"{employee.FirstName} {employee.LastName}",
@@ -62,7 +63,7 @@ public class MedicalCommissionUseCaseService : IMedicalCommissionUseCaseService
 
         await _notification.SendAsync(employee.Email,
             "Назначена медкомиссия",
-            $"Вам назначена медкомиссия на {commissionDate:dd.MM.yyyy}. Срок действия: {(hasViolations ? "6 месяцев" : "12 месяцев")}. Ответственный врач: {doctor.FirstName} {doctor.LastName}.");
+            $"Вам назначена медкомиссия ({commissionType}) на {commissionDate:dd.MM.yyyy}. Срок действия: {(hasViolations ? "6 месяцев" : "12 месяцев")}. Ответственный врач: {doctor.FirstName} {doctor.LastName}.");
 
         return UseCaseResult.Success();
     }

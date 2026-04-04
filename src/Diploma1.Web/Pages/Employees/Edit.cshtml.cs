@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.ComponentModel.DataAnnotations;
 
 public class EditEmployeeModel : PageModel
 {
@@ -41,8 +42,11 @@ public class EditEmployeeModel : PageModel
     public class EmployeeInput
     {
         public Guid Id { get; set; }
+        [RegularExpression(@"^[^\d]+$", ErrorMessage = "Имя не должно содержать цифры")]
         public string FirstName { get; set; } = string.Empty;
+        [RegularExpression(@"^[^\d]+$", ErrorMessage = "Фамилия не должна содержать цифры")]
         public string LastName { get; set; } = string.Empty;
+        [RegularExpression(@"^[^\d]*$", ErrorMessage = "Отчество не должно содержать цифры")]
         public string? MiddleName { get; set; }
         public string Email { get; set; } = string.Empty;
         public string Position { get; set; } = string.Empty;
@@ -93,6 +97,42 @@ public class EditEmployeeModel : PageModel
     {
         if (!User.IsInRole("Administrator"))
             return Forbid();
+
+        var allEmployees = (await _employeeService.GetAllAsync()).ToList();
+        if (allEmployees.Any(x => x.Id != Input.Id && string.Equals(x.Email, Input.Email, StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError("Input.Email", "Пользователь с таким email уже существует.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(Input.Login))
+        {
+            var existingLoginUser = await _userManager.FindByNameAsync(Input.Login);
+            var currentIdentity = await FindIdentityUserSafeAsync(Input.OriginalEmail);
+            if (existingLoginUser is not null && (currentIdentity is null || existingLoginUser.Id != currentIdentity.Id))
+            {
+                ModelState.AddModelError("Input.Login", "Этот логин уже занят.");
+            }
+        }
+
+        if (allEmployees.Any(x => x.Id != Input.Id && x.WorkplaceId == Input.WorkplaceId))
+        {
+            ModelState.AddModelError("Input.WorkplaceId", "Это рабочее место уже занято.");
+        }
+
+        var departments = (await _departmentService.GetAllAsync()).ToList();
+        var workplaces = (await _workplaceService.GetAllAsync()).ToList();
+        var selectedWorkplace = workplaces.FirstOrDefault(w => w.Id == Input.WorkplaceId);
+        if (selectedWorkplace is null)
+            ModelState.AddModelError("Input.WorkplaceId", "Рабочее место не найдено.");
+        else if (departments.All(d => d.Id != Input.DepartmentId) || selectedWorkplace.DepartmentId != Input.DepartmentId)
+            ModelState.AddModelError("Input.WorkplaceId", "Рабочее место не относится к выбранному отделу.");
+
+        if (!ModelState.IsValid)
+        {
+            Departments = departments;
+            Workplaces = workplaces;
+            return Page();
+        }
 
         var oldEmployee = await _employeeService.GetByIdAsync(Input.Id);
         var oldEmail = oldEmployee?.Email ?? Input.OriginalEmail;

@@ -24,6 +24,7 @@ public class BriefingStoreService : IBriefingStoreService
         {
             Id = x.Id,
             Title = x.Title,
+            BriefingType = x.BriefingType,
             Department = x.Department,
             Date = x.Date,
             Instructor = x.Instructor,
@@ -47,6 +48,7 @@ public class BriefingStoreService : IBriefingStoreService
         {
             Id = item.Id,
             Title = item.Title,
+            BriefingType = item.BriefingType,
             Department = item.Department,
             Date = item.Date,
             Instructor = item.Instructor,

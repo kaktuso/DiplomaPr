@@ -40,11 +40,14 @@ public class CreateEmployeeModel : PageModel
     public class InputModel
     {
         [Required]
+        [RegularExpression(@"^[^\d]+$", ErrorMessage = "Имя не должно содержать цифры")]
         public string FirstName { get; set; } = "";
 
         [Required]
+        [RegularExpression(@"^[^\d]+$", ErrorMessage = "Фамилия не должна содержать цифры")]
         public string LastName { get; set; } = "";
 
+        [RegularExpression(@"^[^\d]*$", ErrorMessage = "Отчество не должно содержать цифры")]
         public string? MiddleName { get; set; }
 
         [Required]
@@ -81,6 +84,25 @@ public class CreateEmployeeModel : PageModel
             return Page();
         }
 
+        var allEmployees = (await _employeeService.GetAllAsync()).ToList();
+        if (allEmployees.Any(x => string.Equals(x.Email, Input.Email, StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError("Input.Email", "Пользователь с таким email уже существует.");
+            await OnGetAsync();
+            return Page();
+        }
+
+        if (!string.IsNullOrWhiteSpace(Input.Login))
+        {
+            var existingLoginUser = await _userManager.FindByNameAsync(Input.Login);
+            if (existingLoginUser is not null)
+            {
+                ModelState.AddModelError("Input.Login", "Этот логин уже занят.");
+                await OnGetAsync();
+                return Page();
+            }
+        }
+
         var departments = (await _departmentService.GetAllAsync()).ToList();
         var workplaces = (await _workplaceService.GetAllAsync()).ToList();
 
@@ -102,6 +124,13 @@ public class CreateEmployeeModel : PageModel
         if (selectedWorkplace.DepartmentId != Input.DepartmentId.Value)
         {
             ModelState.AddModelError("Input.WorkplaceId", "Рабочее место не относится к выбранному отделу.");
+            await OnGetAsync();
+            return Page();
+        }
+
+        if (allEmployees.Any(x => x.WorkplaceId == Input.WorkplaceId.Value))
+        {
+            ModelState.AddModelError("Input.WorkplaceId", "Это рабочее место уже занято.");
             await OnGetAsync();
             return Page();
         }

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.ComponentModel.DataAnnotations;
 
-public class CertificatesIndexModel : PageModel
+public class CertificatesIndexModel : PagedPageModel
 {
     private readonly ICertificateStoreService _store;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -25,6 +25,14 @@ public class CertificatesIndexModel : PageModel
 
     [BindProperty]
     public IFormFile? Upload { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? StatusFilter { get; set; }
+
+    private const int PageSize = 10;
 
     public IReadOnlyList<CertificateItem> Items { get; set; } = Array.Empty<CertificateItem>();
 
@@ -140,10 +148,23 @@ public class CertificatesIndexModel : PageModel
     {
         var all = _store.GetAll();
         var canReadAny = User.IsInRole("Administrator") || User.IsInRole("SafetyEngineer") || User.IsInRole("Doctor");
-        if (canReadAny)
-            return all;
+        if (!canReadAny)
+        {
+            var currentEmail = (await _userManager.GetUserAsync(User))?.Email ?? string.Empty;
+            all = all.Where(x => string.Equals(x.EmployeeEmail, currentEmail, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
 
-        var currentEmail = (await _userManager.GetUserAsync(User))?.Email ?? string.Empty;
-        return all.Where(x => string.Equals(x.EmployeeEmail, currentEmail, StringComparison.OrdinalIgnoreCase)).ToList();
+        all = all
+            .Where(x => (string.IsNullOrWhiteSpace(Search)
+                        || x.Title.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.Comment.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                        || x.EmployeeUserName.Contains(Search, StringComparison.OrdinalIgnoreCase))
+                       && (string.IsNullOrWhiteSpace(StatusFilter)
+                           || string.Equals(x.Status, StatusFilter, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        all = ApplyPaging(all, PageSize);
+
+        return all;
     }
 }

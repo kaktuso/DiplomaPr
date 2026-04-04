@@ -14,9 +14,33 @@
         <select asp-for="Input.EmployeeIds" multiple class="form-control" size="8">
             @foreach (var e in Model.Employees)
             {
-                <option value="@e.Id">@e.FirstName @e.LastName</option>
+                var validUntilText = Model.EmployeeValidUntilDates.TryGetValue(e.Id, out var validUntil)
+                    ? $" (действительна до {validUntil:dd.MM.yyyy})"
+                    : string.Empty;
+                <option value="@e.Id">@e.FirstName @e.LastName@validUntilText</option>
             }
         </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Текущая действительность аттестации сотрудников</label>
+        <table class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th>Сотрудник</th>
+                    <th>Действительна до</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model.Employees)
+                {
+                    <tr>
+                        <td>@e.FirstName @e.LastName</td>
+                        <td>@(Model.EmployeeValidUntilDates.TryGetValue(e.Id, out var validUntil) ? validUntil.ToString("dd.MM.yyyy") : "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 
     <div class="mb-3">

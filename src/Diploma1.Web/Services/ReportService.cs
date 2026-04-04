@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using Diploma1.Application.DTO;
 using Diploma1.Application.StoreModels;
 using OfficeOpenXml;
 
@@ -383,12 +384,4 @@ public class AttestationReportData
     public string Status { get; set; } = "";
 }
 
-public class BriefingReportData
-{
-    public string Title { get; set; } = string.Empty;
-    public string Department { get; set; } = string.Empty;
-    public DateTime Date { get; set; }
-    public string Instructor { get; set; } = string.Empty;
-    public DateTime? CompletedAt { get; set; }
-    public string? CompletedBy { get; set; }
-}
+

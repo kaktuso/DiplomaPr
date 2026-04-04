@@ -1,0 +1,106 @@
+@page
+@model Diploma1.Web.Pages.Admin.SystemHealthModel
+@using Microsoft.Extensions.Diagnostics.HealthChecks
+@{
+    ViewData["Title"] = "Состояние системы";
+}
+
+<h2><i class="bi bi-activity"></i> Состояние системы</h2>
+
+@if (Model.Report is not null)
+{
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Health Checks</strong>
+            <span class="badge @SystemHealthModel.GetStatusBadge(Model.Report.Status) fs-6">
+                @SystemHealthModel.GetStatusText(Model.Report.Status)
+            </span>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-2">Общее время проверки: @Model.Report.TotalDuration.TotalMilliseconds.ToString("F0") мс</p>
+            <table class="table table-sm table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Компонент</th>
+                        <th style="width: 120px;">Статус</th>
+                        <th>Описание</th>
+                        <th style="width: 100px;">Время (мс)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model.Report.Entries)
+                    {
+                        <tr>
+                            <td><strong>@entry.Key</strong></td>
+                            <td>
+                                <span class="badge @SystemHealthModel.GetStatusBadge(entry.Value.Status)">
+                                    @SystemHealthModel.GetStatusText(entry.Value.Status)
+                                </span>
+                            </td>
+                            <td>
+                                @entry.Value.Description
+                                @if (entry.Value.Data.Count > 0)
+                                {
+                                    <br />
+                                    <small class="text-muted">
+                                        @foreach (var d in entry.Value.Data)
+                                        {
+                                            <span class="me-2">@d.Key: <strong>@d.Value</strong></span>
+                                        }
+                                    </small>
+                                }
+                                @if (entry.Value.Exception is not null)
+                                {
+                                    <br />
+                                    <small class="text-danger">@entry.Value.Exception.Message</small>
+                                }
+                            </td>
+                            <td class="text-end">@entry.Value.Duration.TotalMilliseconds.ToString("F0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header"><strong><i class="bi bi-info-circle"></i> Информация о системе</strong></div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-sm table-borderless">
+                    <tr><td class="text-muted">Среда:</td><td><strong>@Model.Info.EnvironmentName</strong></td></tr>
+                    <tr><td class="text-muted">Имя машины:</td><td>@Model.Info.MachineName</td></tr>
+                    <tr><td class="text-muted">ОС:</td><td>@Model.Info.OsVersion</td></tr>
+                    <tr><td class="text-muted">.NET:</td><td>@Model.Info.DotNetVersion</td></tr>
+                    <tr><td class="text-muted">Процессоры:</td><td>@Model.Info.ProcessorCount</td></tr>
+                    <tr><td class="text-muted">64-bit:</td><td>@(Model.Info.Is64BitProcess ? "Да" : "Нет")</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-sm table-borderless">
+                    <tr><td class="text-muted">Рабочий набор (RAM):</td><td><strong>@Model.Info.WorkingSetMb МБ</strong></td></tr>
+                    <tr><td class="text-muted">GC память:</td><td>@Model.Info.GcTotalMemoryMb МБ</td></tr>
+                    <tr><td class="text-muted">Потоки:</td><td>@Model.Info.ThreadCount</td></tr>
+                    <tr><td class="text-muted">Запуск:</td><td>@Model.Info.StartTime.ToString("dd.MM.yyyy HH:mm:ss")</td></tr>
+                    <tr>
+                        <td class="text-muted">Время работы:</td>
+                        <td>
+                            @if (Model.Info.Uptime.TotalHours >= 1)
+                            {
+                                @($"{(int)Model.Info.Uptime.TotalHours} ч {Model.Info.Uptime.Minutes} мин")
+                            }
+                            else
+                            {
+                                @($"{Model.Info.Uptime.Minutes} мин {Model.Info.Uptime.Seconds} сек")
+                            }
+                        </td>
+                    </tr>
+                    <tr><td class="text-muted">UTC:</td><td>@Model.Info.CurrentUtcTime.ToString("dd.MM.yyyy HH:mm:ss")</td></tr>
+                </table>
+            </div>
+        </div>
+        <p class="text-muted small mt-2"><i class="bi bi-folder"></i> @Model.Info.ContentRootPath</p>
+    </div>
+</div>

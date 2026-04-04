@@ -9,5 +9,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Diploma1.ArchitectureTests/Diploma1.ArchitectureTests.csproj" />
+    <Project Path="tests/Diploma1.UnitTests/Diploma1.UnitTests.csproj" />
   </Folder>
 </Solution>

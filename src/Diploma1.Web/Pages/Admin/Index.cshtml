@@ -1,0 +1,132 @@
+@page
+@model Diploma1.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Панель администратора";
+}
+
+<h2><i class="bi bi-gear"></i> Панель администратора</h2>
+<p class="text-muted">Управление системой охраны труда</p>
+
+<!-- Карточки быстрого доступа -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-people display-5 text-primary"></i>
+                <h3 class="mt-2">@Model.EmployeeCount</h3>
+                <p class="card-text">Сотрудников</p>
+                <a href="/Employees" class="btn btn-sm btn-outline-primary">Управление</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-building display-5 text-info"></i>
+                <h3 class="mt-2">@Model.DepartmentCount</h3>
+                <p class="card-text">Отделов</p>
+                <a href="/Departments" class="btn btn-sm btn-outline-info">Управление</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-clipboard-check display-5 text-success"></i>
+                <h3 class="mt-2">@Model.AttestationCount</h3>
+                <p class="card-text">Аттестаций</p>
+                <a href="/Attestations" class="btn btn-sm btn-outline-success">Управление</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-secondary h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-shield-lock display-5 text-secondary"></i>
+                <h3 class="mt-2">@Model.AuditEntryCount</h3>
+                <p class="card-text">Записей аудита</p>
+                <a href="/Admin/AuditLog" class="btn btn-sm btn-outline-secondary">Просмотр</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые ссылки -->
+<div class="row g-3 mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header"><strong><i class="bi bi-lightning"></i> Быстрые действия</strong></div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="/Admin/Analytics" class="btn btn-outline-primary">
+                        <i class="bi bi-bar-chart-line"></i> Аналитика
+                    </a>
+                    <a href="/Admin/ExportAnalytics" class="btn btn-outline-success">
+                        <i class="bi bi-file-earmark-excel"></i> Экспорт отчёта
+                    </a>
+                    <a href="/Admin/SystemHealth" class="btn btn-outline-info">
+                        <i class="bi bi-activity"></i> Состояние системы
+                    </a>
+                    <a href="/Admin/AuditLog" class="btn btn-outline-secondary">
+                        <i class="bi bi-shield-lock"></i> Журнал аудита
+                    </a>
+                    <a href="/Dashboards/Overview" class="btn btn-outline-warning">
+                        <i class="bi bi-speedometer2"></i> Дашборд
+                    </a>
+                    <a href="/Employees/Create" class="btn btn-outline-primary">
+                        <i class="bi bi-person-plus"></i> Добавить сотрудника
+                    </a>
+                    <a href="/Attestations/Assign" class="btn btn-outline-success">
+                        <i class="bi bi-clipboard-plus"></i> Назначить аттестацию
+                    </a>
+                    <a href="/hangfire" class="btn btn-outline-dark" target="_blank">
+                        <i class="bi bi-clock-history"></i> Hangfire
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Последние записи аудита -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-clock-history"></i> Последние действия</strong>
+        <a href="/Admin/AuditLog" class="btn btn-sm btn-outline-secondary">Все записи</a>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.RecentAuditEntries.Count == 0)
+        {
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-inbox display-6"></i>
+                <p class="mt-2">Записи аудита отсутствуют.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 140px;">Время</th>
+                            <th>Пользователь</th>
+                            <th>Действие</th>
+                            <th>Описание</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.RecentAuditEntries)
+                        {
+                            <tr>
+                                <td><small>@entry.Timestamp.ToLocalTime().ToString("dd.MM HH:mm")</small></td>
+                                <td><small>@entry.UserName</small></td>
+                                <td><span class="badge bg-secondary">@entry.Action</span></td>
+                                <td><small>@entry.Description</small></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

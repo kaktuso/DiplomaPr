@@ -1,0 +1,115 @@
+@page
+@model Diploma1.Web.Pages.Admin.AuditLogModel
+@using Diploma1.Application.Audit
+@{
+    ViewData["Title"] = "Журнал аудита";
+}
+
+<h2><i class="bi bi-shield-lock"></i> Журнал аудита</h2>
+<p class="text-muted">Всего записей: @Model.TotalCount</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input name="SearchUser" value="@Model.SearchUser" class="form-control" placeholder="Поиск по пользователю" />
+    </div>
+    <div class="col-md-2">
+        <select name="ActionFilter" class="form-select">
+            <option value="">Все действия</option>
+            @foreach (var action in Enum.GetValues<AuditActionType>())
+            {
+                <option value="@action" selected="@(Model.ActionFilter == action.ToString())">
+                    @AuditLogModel.GetActionDisplayName(action)
+                </option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="CategoryFilter" class="form-select">
+            <option value="">Все категории</option>
+            @foreach (var cat in Enum.GetValues<AuditEntityCategory>())
+            {
+                <option value="@cat" selected="@(Model.CategoryFilter == cat.ToString())">
+                    @AuditLogModel.GetCategoryDisplayName(cat)
+                </option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="DateFrom" value="@Model.DateFrom" class="form-control" placeholder="С даты" />
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="DateTo" value="@Model.DateTo" class="form-control" placeholder="По дату" />
+    </div>
+    <div class="col-md-1">
+        <button type="submit" class="btn btn-outline-primary w-100">
+            <i class="bi bi-funnel"></i>
+        </button>
+    </div>
+</form>
+
+@if (Model.Entries.Count == 0)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Записи аудита не найдены.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 160px;">Дата/Время</th>
+                    <th>Пользователь</th>
+                    <th style="width: 120px;">Действие</th>
+                    <th>Категория</th>
+                    <th>Описание</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.Entries)
+                {
+                    <tr>
+                        <td class="text-nowrap">
+                            <small>@entry.Timestamp.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</small>
+                        </td>
+                        <td>
+                            <strong>@entry.UserName</strong>
+                            <br /><small class="text-muted">@entry.UserEmail</small>
+                        </td>
+                        <td>
+                            <span class="badge @AuditLogModel.GetActionBadgeClass(entry.Action)">
+                                @AuditLogModel.GetActionDisplayName(entry.Action)
+                            </span>
+                        </td>
+                        <td>@AuditLogModel.GetCategoryDisplayName(entry.EntityCategory)</td>
+                        <td>
+                            @entry.Description
+                            @if (entry.EntityId.HasValue)
+                            {
+                                <br /><small class="text-muted">ID: @entry.EntityId</small>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav>
+            <ul class="pagination justify-content-center">
+                @for (var i = 1; i <= Model.TotalPages; i++)
+                {
+                    <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                        <a class="page-link"
+                           href="?PageNumber=@i&SearchUser=@Model.SearchUser&ActionFilter=@Model.ActionFilter&CategoryFilter=@Model.CategoryFilter&DateFrom=@Model.DateFrom&DateTo=@Model.DateTo">
+                            @i
+                        </a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

@@ -1,12 +1,20 @@
+using Diploma1.Application.Audit;
+using Diploma1.Application.Events;
 using Diploma1.Application.Interfaces;
 using Diploma1.Application.UseCases;
 using Diploma1.Infrastructure;
+using Diploma1.Infrastructure.Audit;
 using Diploma1.Infrastructure.Data;
+using Diploma1.Infrastructure.Events;
+using Diploma1.Infrastructure.Events.Handlers;
 using Diploma1.Infrastructure.Identity;
 using Diploma1.Infrastructure.Persistence;
 using Diploma1.Infrastructure.Stores;
+using Diploma1.Web.Authorization;
 using Diploma1.Web.Filters;
+using Diploma1.Web.HealthChecks;
 using Diploma1.Web.Hubs;
+using Diploma1.Web.Middleware;
 using Diploma1.Web.Services;
 using Hangfire;
 using Hangfire.Dashboard;
@@ -120,6 +128,29 @@ builder.Services.AddScoped<IMonitoringQueryUseCaseService, MonitoringQueryUseCas
 builder.Services.AddScoped<IAttestationQueryUseCaseService, AttestationQueryUseCaseService>();
 builder.Services.AddHostedService<DashboardBroadcastService>();
 
+// Audit
+builder.Services.AddSingleton<IAuditService, InMemoryAuditService>();
+builder.Services.AddScoped<AuditLogUseCaseService>();
+
+// Analytics & Export
+builder.Services.AddScoped<AnalyticsService>();
+builder.Services.AddScoped<AnalyticsExportService>();
+
+// Domain Event Dispatcher & Handlers
+builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+builder.Services.AddScoped<IDomainEventHandler<Diploma1.Domain.Events.EmployeeCreatedEvent>, EmployeeCreatedAuditHandler>();
+builder.Services.AddScoped<IDomainEventHandler<Diploma1.Domain.Events.AttestationStatusChangedEvent>, AttestationStatusChangedAuditHandler>();
+builder.Services.AddScoped<IDomainEventHandler<Diploma1.Domain.Events.BriefingCompletedEvent>, BriefingCompletedAuditHandler>();
+builder.Services.AddScoped<IDomainEventHandler<Diploma1.Domain.Events.WorkplaceViolationDetectedEvent>, WorkplaceViolationAuditHandler>();
+
+// Health Checks
+builder.Services.AddApplicationHealthChecks();
+builder.Services.AddHttpContextAccessor();
+
+// Authorization policies & handlers
+builder.Services.AddCustomAuthorizationHandlers();
+builder.Services.AddAuthorization(options => options.AddCustomPolicies());
+
 var app = builder.Build();
 
 // Seed данных
@@ -139,10 +170,18 @@ if (!allowLanAccess)
     app.UseHttpsRedirection();
 }
 app.UseStaticFiles();
+app.UseRateLimiting(opts =>
+{
+    opts.MaxRequests = 120;
+    opts.Window = TimeSpan.FromMinutes(1);
+});
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAuditMiddleware();
 app.UseAntiforgery();
+
+app.MapHealthChecks("/healthz");
 
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
